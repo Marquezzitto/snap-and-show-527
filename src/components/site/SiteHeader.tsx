@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ShoppingBag, User, Truck } from "lucide-react";
+import { Gift, ShoppingBag, User, Truck } from "lucide-react";
 import { useCart, FRETE_GRATIS_MIN } from "@/lib/cart";
 import { useAuth } from "@/hooks/use-auth";
 import { brl } from "@/lib/pricing";
@@ -11,7 +11,9 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
   const { isAdmin } = useIsAdmin();
   return (
     <>
-      <div className="bg-accent px-4 py-1.5 text-center text-xs font-semibold text-accent-foreground">
+      <div className="bg-seasonal px-4 py-2 text-center text-xs font-semibold text-seasonal-foreground">
+        <Gift className="mr-1.5 inline h-3.5 w-3.5 text-seasonal-gold" />
+        <span className="mr-2 text-seasonal-gold">Natal Marks Imports</span>
         <Truck className="mr-1.5 inline h-3.5 w-3.5" />
         Frete grátis em compras acima de {brl(FRETE_GRATIS_MIN)}
       </div>
@@ -21,7 +23,7 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
             <img src="/marks-logo.png" alt="Marks Imports" className="h-11 w-11 rounded-lg object-cover" />
             <div className="hidden sm:block">
               <p className="text-base font-black tracking-[0.2em] text-foreground">MARKS IMPORTS</p>
-              <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Vitrine oficial</p>
+              <p className="text-[10px] uppercase tracking-widest text-accent">Presentes de Natal</p>
             </div>
           </Link>
           <nav className="flex items-center gap-1 text-sm">

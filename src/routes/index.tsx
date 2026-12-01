@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Heart, Search, ShoppingBag } from "lucide-react";
+import { Gift, Heart, Search, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { produtos, type Produto } from "@/data/products";
 import { getProductPhotos } from "@/data/productPhotos";
@@ -15,13 +15,14 @@ import { useCatalog } from "@/lib/catalog";
 import { CatalogImage } from "@/components/site/CatalogImage";
 import { useFavorites } from "@/lib/favorites";
 import { HomepageCarousel } from "@/components/site/HomepageCarousel";
+import christmasImage from "@/assets/seasonal/natal.png.asset.json";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "Marks Imports — Smartwatches, Wearzone e Acessórios" },
-      { name: "description", content: "Catálogo completo Marks Imports. Smartwatches, fones e acessórios em até 3x sem juros ou desconto à vista." },
+      { title: "Natal Marks Imports — Smartwatches e Presentes" },
+      { name: "description", content: "Presentes de Natal na Marks Imports: smartwatches, fones, pulseiras e acessórios. Confira fotos, cores e preços atuais da loja." },
       { property: "og:title", content: "Marks Imports — Vitrine Oficial" },
       { property: "og:description", content: "Smartwatches, fones e acessórios premium com pronta entrega." },
       { property: "og:type", content: "website" },
@@ -219,28 +220,36 @@ function Vitrine() {
     <div className="min-h-screen bg-background pb-16 text-foreground md:pb-0">
       <SiteHeader />
 
-      <section className="border-b border-border bg-gradient-to-b from-card/60 to-background py-10">
-        <div className="mx-auto max-w-6xl px-4 text-center">
-           <h1 className="text-3xl font-black tracking-tight sm:text-5xl">Marks Imports</h1>
-          <p className="mx-auto mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Smartwatches, kits, pulseiras e acessórios com frete grátis para todo o Brasil acima de R$ 420.
-          </p>
-          <div className="mx-auto mt-6 flex max-w-md items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 shadow-sm">
+      <section className="relative isolate overflow-hidden border-b border-border bg-seasonal text-seasonal-foreground">
+        <img src={christmasImage.url} alt="Presentes de Natal com laços e ramos de pinheiro" fetchPriority="high" className="christmas-hero-image absolute inset-0 -z-10 h-full w-full object-cover" />
+        <div className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
+          <div className="max-w-xl">
+            <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase text-seasonal-gold"><Gift className="h-4 w-4" /> Natal 2026</p>
+            <h1 className="text-3xl font-black sm:text-5xl">Marks Imports</h1>
+            <p className="mt-3 text-xl font-semibold sm:text-2xl">Um presente. Muitas possibilidades.</p>
+            <p className="mt-3 max-w-sm text-sm leading-relaxed text-seasonal-foreground">Smartwatches, fones e acessórios para surpreender neste Natal.</p>
+            <Button asChild className="mt-6 gap-2"><a href="#produtos"><Gift className="h-4 w-4" />Escolher meu presente</a></Button>
+          </div>
+        </div>
+      </section>
+
+      <div className="border-b border-border bg-background px-4 py-4">
+          <div className="mx-auto flex max-w-xl items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5">
             <Search className="h-4 w-4 text-muted-foreground" />
             <input
               type="text"
               placeholder="Buscar por nome, modelo ou código..."
+              aria-label="Buscar produtos"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               className="w-full bg-transparent text-sm text-foreground outline-none"
             />
           </div>
-        </div>
-      </section>
+      </div>
 
       <HomepageCarousel />
 
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main id="produtos" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-8">
         <nav aria-label="Categorias" className="mb-8 flex gap-2 overflow-x-auto border-b border-border pb-4">
           {cats.map((c) => (
             <a

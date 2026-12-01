@@ -1,5 +1,7 @@
 import images from "./productImages.json";
 import { MARGEM, precoFinal, valorParcela } from "@/lib/pricing";
+import supplierPhotos from "./supplierPhotos.json";
+import { mergePhotoColors, type SupplierGallery } from "./supplier-photo-model";
 
 export type Catalogo = 1 | 2;
 
@@ -24,6 +26,7 @@ export interface Produto extends ProdutoBase {
 }
 
 const imgMap = images as Record<string, string>;
+const supplierGalleries = supplierPhotos as Record<string, SupplierGallery>;
 
 /** Cores e opções exatas extraídas do catálogo da distribuidora */
 const CORES_DISTRIBUIDORA: Record<string, string[]> = {
@@ -262,7 +265,8 @@ function montar(itens: ProdutoBase[]): Produto[] {
   return itens.map((p, i) => {
     const precoVista = p.base > 0 ? precoFinal(p.base, MARGEM) : 0;
     const imagem = p.codigo ? imgMap[p.codigo] ?? null : null;
-    const cores = p.codigo ? (CORES_DISTRIBUIDORA[p.codigo] ?? p.cores ?? []) : (p.cores ?? []);
+    const originalColors = p.codigo ? (CORES_DISTRIBUIDORA[p.codigo] ?? p.cores ?? []) : (p.cores ?? []);
+    const cores = mergePhotoColors(originalColors, p.codigo ? supplierGalleries[p.codigo]?.colors ?? {} : {});
     return {
       ...p,
       id: `p-${p.codigo ?? i}`,

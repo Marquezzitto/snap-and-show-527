@@ -17,3 +17,5 @@
 - Keep this storefront web-only until app installation is explicitly requested again, so no service worker or offline cache can serve stale prices or inventory.
 - Store homepage carousel settings separately from the catalog, with admin-role protected writes and banner files in dedicated storage, so banner changes never affect products or prices.
 - Maintain the router-derived sitemap with explicit route inclusion decisions and paginated public catalog visibility reads; omit inferred timestamps so hidden products and private pages stay excluded.
+- Keep imported supplier photo galleries and SKU image associations in shared catalog data with CDN asset pointers; merge by product code and preserve administrator additions and hidden photos so every storefront view agrees.
+- Express seasonal storefront styling through global semantic tokens and a homepage image without modifying saved carousel settings, prices or inventory so seasonal changes stay presentation-only.

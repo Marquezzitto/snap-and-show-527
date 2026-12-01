@@ -39,6 +39,9 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
+  --color-seasonal: var(--seasonal);
+  --color-seasonal-foreground: var(--seasonal-foreground);
+  --color-seasonal-gold: var(--seasonal-gold);
   --color-whatsapp: var(--whatsapp);
   --color-whatsapp-foreground: var(--whatsapp-foreground);
   --color-accent-foreground: var(--accent-foreground);
@@ -100,6 +103,9 @@
   --sidebar-accent-foreground: oklch(0.97 0.005 260);
   --sidebar-border: oklch(0.29 0.022 262);
   --sidebar-ring: oklch(0.8 0.16 180);
+  --seasonal: oklch(0.31 0.055 155);
+  --seasonal-foreground: oklch(0.98 0.006 90);
+  --seasonal-gold: oklch(0.84 0.1 85);
 }
 
 
@@ -147,4 +153,27 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
   }
+}
+
+/* Seasonal storefront treatment; existing stock and pricing roles stay unchanged. */
+:root, .dark {
+  --background: oklch(0.17 0.012 155);
+  --card: oklch(0.22 0.016 155);
+  --card-foreground: oklch(0.97 0.005 90);
+  --secondary: oklch(0.27 0.018 155);
+  --primary: oklch(0.53 0.18 25);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: var(--seasonal-gold);
+  --accent-foreground: oklch(0.2 0.02 155);
+  --ring: var(--seasonal-gold);
+  --border: oklch(0.33 0.02 155);
+  --input: var(--border);
+}
+
+.christmas-hero-image {
+  object-position: 58% center;
+}
+
+@media (min-width: 640px) {
+  .christmas-hero-image { object-position: center; }
 }
