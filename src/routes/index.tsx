@@ -228,6 +228,8 @@ function Vitrine() {
             <h1 className="text-3xl font-black sm:text-5xl">Marks Imports</h1>
             <p className="mt-3 text-xl font-semibold sm:text-2xl">Um presente. Muitas possibilidades.</p>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-seasonal-foreground">Smartwatches, fones e acessórios para surpreender neste Natal.</p>
+            <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-seasonal-gold/60 bg-background/70 px-4 py-2 text-sm font-semibold text-seasonal-gold"><Gift className="h-4 w-4 shrink-0" />Compre 2 relógios e ganhe 2 pulseiras</p>
+            <br />
             <Button asChild className="mt-6 gap-2"><a href="#produtos"><Gift className="h-4 w-4" />Escolher meu presente</a></Button>
           </div>
         </div>

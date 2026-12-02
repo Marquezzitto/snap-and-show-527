@@ -6,12 +6,15 @@ import { brl } from "@/lib/pricing";
 import { useCatalog } from "@/lib/catalog";
 import { getProductPhotos } from "@/data/productPhotos";
 import { CatalogImage } from "./CatalogImage";
+import { contarRelogios, pulseirasBrinde, RELOGIOS_PROMO } from "@/lib/promo";
 
 export function CartDrawer() {
   const { overrides, healthy } = useCatalog();
   const { open, setOpen, lines, subtotal, setQtd, remove } = useCart();
   const navigate = useNavigate();
   const falta = Math.max(0, FRETE_GRATIS_MIN - subtotal);
+  const relogios = contarRelogios(lines.map((l) => ({ categoria: l.produto.categoria, qtd: l.qtd })));
+  const brinde = pulseirasBrinde(relogios);
   const pct = Math.min(100, (subtotal / FRETE_GRATIS_MIN) * 100);
 
   return (
@@ -33,6 +36,9 @@ export function CartDrawer() {
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
               <div className="h-full bg-accent transition-all" style={{ width: `${pct}%` }} />
             </div>
+            <p className="mt-3 rounded-lg border border-seasonal-gold/40 bg-card px-3 py-2 text-xs text-foreground">
+              🎁 {brinde > 0 ? <><b>Você ganhou {brinde} pulseiras de Natal!</b> Escolha os modelos pelo WhatsApp após o pedido.</> : <>Promoção de Natal: compre {RELOGIOS_PROMO} relógios e ganhe 2 pulseiras.{relogios > 0 && <> Falta {RELOGIOS_PROMO - relogios} relógio.</>}</>}
+            </p>
           </div>
         )}
 
