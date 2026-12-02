@@ -3,7 +3,7 @@
 ## Natal e fotos do fornecedor
 - [x] Preparar visual de Natal, preservando preços, compras e edição do carrossel; verificado em 1280, 770 e 390 pixels, sem transbordamento ou erros.
 - [x] Reunir todas as 2.154 fotos públicas do fornecedor, incluindo imagens exclusivas das variações; vincular as galerias dos 117 produtos correspondentes da loja, preservar fotos anteriores e opções existentes, e verificar troca por cor. Nove testes aprovados e nenhum arquivo ausente.
-- [ ] Incluir os 18 novos produtos do fornecedor — aguarda escolha do usuário sobre inclusão com preço sob consulta; fotos já importadas.
+- [x] Incluir os 18 novos produtos do fornecedor com fotos, cores e tamanhos, todos com preço sob consulta até a proprietária informar os valores.
 
 - [x] Corrigir a ausência do sitemap encontrada na revisão SEO aprovada, incluindo apenas páginas públicas e produtos visíveis. XML validado com 138 URLs, 135 produtos, nenhuma página privada e três testes aprovados.
 

@@ -259,6 +259,25 @@ const catalogoComplementar: ProdutoBase[] = [
   { nome: "SU01 Microwear | 3 ATM e GPS Integrado", desc: "Modelo da distribuidora · cód. 0242", codigo: "0242", base: 133, categoria: "Smartwatches", catalogo: 2 },
   { nome: "W29 PRO - MICROWEAR| FUNÇÃO DOIS GESTOS, 1G DE MEMÓRIA E CAPINHA DE BRINDE.", desc: "Modelo da distribuidora · cód. 0160", codigo: "0160", base: 0, categoria: "Smartwatches", catalogo: 2 },
   { nome: "Xv9 Pro - Tela Nível Amoled, Cpu Dual Core E Design Exclusivo", desc: "Modelo da distribuidora · cód. 0154", codigo: "0154", base: 49, categoria: "Smartwatches", catalogo: 2 },
+  // Novos do fornecedor: preço sob consulta até a proprietária informar o valor.
+  { nome: "GT5 MINI | MICROWEAR | WHATSAPP | Chat GPT", desc: "Modelo da distribuidora · cód. 0259", codigo: "0259", base: 0, categoria: "Smartwatches", catalogo: 2 },
+  { nome: "Microwear W92 | Óculos de Inteligência Artificial|Tradução em Tempo Real|Música e Chamadas Bluetooth", desc: "Modelo da distribuidora · cód. MW-W92", codigo: "MW-W92", base: 0, categoria: "Óculos IA", catalogo: 2 },
+  { nome: "VORA ÓCULOS INTELIGENTE| MONACO V1 | TRADUÇÃO DE IDIOMAS | IA | CONTROLE TOUCH | CHAMADAS BLUETOOTH", desc: "Modelo da distribuidora · cód. VO-MV1", codigo: "VO-MV1", base: 0, categoria: "Óculos IA", catalogo: 2 },
+  { nome: "VORA ÓCULOS INTELIGENTE | MÔNACO V2 | TRADUÇÃO DE IDIOMAS | IA | CONTROLE TOUCH | CHAMADAS BLUETOOTH", desc: "Modelo da distribuidora · cód. VO-MV2", codigo: "VO-MV2", base: 0, categoria: "Óculos IA", catalogo: 2 },
+  { nome: "PROMO R$1,00 | Pulseira Silicone Confete | MIMO DE NATAL", desc: "Modelo da distribuidora · cód. 0441", codigo: "0441", base: 0, categoria: "Pulseiras", catalogo: 2, tamanhos: ["38mm/41mm", "42mm/49mm"] },
+  { nome: "Pulseira Sport 2.0 de Pino", desc: "Modelo da distribuidora · cód. 0442", codigo: "0442", base: 0, categoria: "Pulseiras", catalogo: 2, tamanhos: ["18mm", "22mm"] },
+  { nome: "VORA ÓCULOS INTELIGENTE | RUN S1 | CÂMERA 8 MP | 4 GB | ASSISTENTE IA | TRADUÇÃO DE IDIOMAS | IPX4", desc: "Modelo da distribuidora · cód. VO-RS1", codigo: "VO-RS1", base: 0, categoria: "Óculos IA", catalogo: 2 },
+  { nome: "S12 MICROWEAR | SÉRIES 12 | WHATSAPP | Chat GPT | TELEGRAM", desc: "Modelo da distribuidora · cód. MW-S12", codigo: "MW-S12", base: 0, categoria: "Smartwatches", catalogo: 2 },
+  { nome: "S12 MINI MICROWEAR | SÉRIES 12 | CHATGPT + TRADUTOR + LIGAÇÕES | WHATSAPP | TELEGRAM", desc: "Modelo da distribuidora · cód. MW-12M", codigo: "MW-12M", base: 0, categoria: "Smartwatches", catalogo: 2 },
+  { nome: "U5 | MICROWEAR ULTRA | IP68 | TELA IPS", desc: "Modelo da distribuidora · cód. 0256", codigo: "0256", base: 0, categoria: "Smartwatches", catalogo: 2 },
+  { nome: "W12X | Microwear | 46mm | 2GB de armazenamento | Séries 12 | Mostradores por IA", desc: "Modelo da distribuidora · cód. MW-W12", codigo: "MW-W12", base: 0, categoria: "Smartwatches", catalogo: 2 },
+  { nome: "WEARZONE CORE V1 | 4 GB | MÚSICA SEM CELULAR | GPS L1+L5 | MAPAS OFFLINE | TREINOS COM IA", desc: "Modelo da distribuidora · cód. WZ-CV1", codigo: "WZ-CV1", base: 0, categoria: "Wearzone", catalogo: 2 },
+  { nome: "WEARZONE HORIZON TITAN | 4G BATERIA DE 950mAh | AMOLED | VIDRO PANDA GLASS | 2GB + 16GB", desc: "Modelo da distribuidora · cód. 0239", codigo: "0239", base: 0, categoria: "Celulares de pulso", catalogo: 2 },
+  { nome: "WEARZONE VITA X1 | MÚSICA SEM CELULAR | 2 GB | AMOLED | TREINADOR COM IA | GPS | 5 ATM", desc: "Modelo da distribuidora · cód. WZ-VX1", codigo: "WZ-VX1", base: 0, categoria: "Wearzone", catalogo: 2 },
+  { nome: "WEARZONE WOLKAN | GPS DUPLA FREQUÊNCIA|MAPAS OFF|MÚSICA NO PULSO|AMOLED|5 ATM| BATERIA ATÉ 10 DIAS", desc: "Modelo da distribuidora · cód. WZ-WOL", codigo: "WZ-WOL", base: 0, categoria: "Wearzone", catalogo: 2 },
+  { nome: "VORA ÓCULOS INTELIGENTE | ZION T1 AIR | CÂMERA 8 MP | IA | TRADUÇÃO +130 IDIOMAS | 2 GB", desc: "Modelo da distribuidora · cód. VO-ZTA", codigo: "VO-ZTA", base: 0, categoria: "Óculos IA", catalogo: 2 },
+  { nome: "VORA ÓCULOS INTELIGENTE | ZION T1 VISION | CÂMERA 13 MP | 4 GB | ASSISTENTE IA | TRADUÇÃO DE IDIOMAS", desc: "Modelo da distribuidora · cód. VO-ZTV", codigo: "VO-ZTV", base: 0, categoria: "Óculos IA", catalogo: 2 },
+  { nome: "WEARZONE HORIZON LITE + 4G CÂMERA ROTATÓRIA | 2GB + 16GB | CELULAR DE PULSO SLIM", desc: "Modelo da distribuidora · cód. 0177", codigo: "0177", base: 0, categoria: "Celulares de pulso", catalogo: 2 },
 ];
 
 function montar(itens: ProdutoBase[]): Produto[] {
