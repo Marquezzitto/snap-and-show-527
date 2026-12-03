@@ -1,6 +1,8 @@
 # Entregas desta atualização
 
 ## Natal e fotos do fornecedor
+- [x] Ajustar a promoção para 2 relógios iguais ou diferentes com 2 pulseiras de silicone compatíveis; vitrine móvel e carrinho verificados, cinco testes aprovados.
+- [x] Atualizar o flyer com o texto aprovado e GS10 Mini/GS11 Mini da loja; imagem revisada em tamanho completo e reduzido, legenda curta preparada para publicação.
 - [x] Preparar visual de Natal, preservando preços, compras e edição do carrossel; verificado em 1280, 770 e 390 pixels, sem transbordamento ou erros.
 - [x] Reunir todas as 2.154 fotos públicas do fornecedor, incluindo imagens exclusivas das variações; vincular as galerias dos 117 produtos correspondentes da loja, preservar fotos anteriores e opções existentes, e verificar troca por cor. Nove testes aprovados e nenhum arquivo ausente.
 - [x] Incluir os 18 novos produtos do fornecedor com fotos, cores e tamanhos, todos com preço sob consulta até a proprietária informar os valores.

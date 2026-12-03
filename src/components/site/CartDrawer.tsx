@@ -6,7 +6,7 @@ import { brl } from "@/lib/pricing";
 import { useCatalog } from "@/lib/catalog";
 import { getProductPhotos } from "@/data/productPhotos";
 import { CatalogImage } from "./CatalogImage";
-import { contarRelogios, pulseirasBrinde, RELOGIOS_PROMO } from "@/lib/promo";
+import { contarRelogios, pulseirasBrinde, RELOGIOS_PROMO, MATERIAL_BRINDE, COMPATIBILIDADE_BRINDE } from "@/lib/promo";
 
 export function CartDrawer() {
   const { overrides, healthy } = useCatalog();
@@ -37,7 +37,7 @@ export function CartDrawer() {
               <div className="h-full bg-accent transition-all" style={{ width: `${pct}%` }} />
             </div>
             <p className="mt-3 rounded-lg border border-seasonal-gold/40 bg-card px-3 py-2 text-xs text-foreground">
-              🎁 {brinde > 0 ? <><b>Você ganhou {brinde} pulseiras de Natal!</b> Escolha os modelos pelo WhatsApp após o pedido.</> : <>Promoção de Natal: compre {RELOGIOS_PROMO} relógios e ganhe 2 pulseiras.{relogios > 0 && <> Falta {RELOGIOS_PROMO - relogios} relógio.</>}</>}
+              🎁 {brinde > 0 ? <><b>Você ganhou {brinde} pulseiras de {MATERIAL_BRINDE}!</b> Compatíveis com os {COMPATIBILIDADE_BRINDE}.</> : <>Promoção de Natal: compre {RELOGIOS_PROMO} relógios iguais ou diferentes e ganhe 2 pulseiras de {MATERIAL_BRINDE}, compatíveis com os {COMPATIBILIDADE_BRINDE}.{relogios > 0 && <> Falta {RELOGIOS_PROMO - relogios} relógio.</>}</>}
             </p>
           </div>
         )}
