@@ -1,6 +1,7 @@
 # Entregas desta atualização
 
 ## Natal e fotos do fornecedor
+- [x] Deixar a logo no clima de Natal: versão com gorro, neve e azevinho criada como arquivo estático em public/, aplicada ao topo, ao rodapé e ao ícone da aba; logo original preservada e verificação visual em 1280 e 390 pixels sem transbordamento.
 - [x] Ajustar a promoção para 2 relógios iguais ou diferentes com 2 pulseiras de silicone compatíveis; vitrine móvel e carrinho verificados, cinco testes aprovados.
 - [x] Atualizar o flyer com o texto aprovado e GS10 Mini/GS11 Mini da loja; imagem revisada em tamanho completo e reduzido, legenda curta preparada para publicação.
 - [x] Preparar visual de Natal, preservando preços, compras e edição do carrossel; verificado em 1280, 770 e 390 pixels, sem transbordamento ou erros.
