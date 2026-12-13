@@ -1,5 +1,8 @@
 # Entregas desta atualização
 
+## Preços do último portfólio
+- [x] Aplicar à loja os 131 valores exatos do Marks_Imports_Portfolio_82.pdf, preservando 22 itens sob consulta, fotos, estoque e edição existente; todos os valores recebidos pela loja conferidos com o PDF, parcelas e carrinho com uma e duas unidades verificados.
+
 ## Natal e fotos do fornecedor
 - [x] Deixar a logo no clima de Natal: versão com gorro, neve e azevinho criada como arquivo estático em public/, aplicada ao topo, ao rodapé e ao ícone da aba; logo original preservada e verificação visual em 1280 e 390 pixels sem transbordamento.
 - [x] Ajustar a promoção para 2 relógios iguais ou diferentes com 2 pulseiras de silicone compatíveis; vitrine móvel e carrinho verificados, cinco testes aprovados.
