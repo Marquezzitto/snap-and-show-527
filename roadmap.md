@@ -53,3 +53,6 @@
 
 ## Repetir e excluir pedidos
 - [x] Adicionar repetição pelo carrinho com atualização dos preços e conferência de estoque; excluir do histórico apenas pedidos próprios sem pagamento confirmado, preservando registros de pagamento. Repetição e confirmação verificadas no computador e celular; exclusão completa testada com pedido temporário e removido após o teste. 16 testes passaram.
+
+## Segurança do carrossel
+- [x] Restringir leitura pública ao carrossel principal, preservando leitura e edição administrativas. Leitura anônima das três imagens verificada; políticas conferidas e alerta selecionado resolvido na nova verificação básica.
