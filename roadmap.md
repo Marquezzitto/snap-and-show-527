@@ -50,3 +50,6 @@
 - [x] Melhorar navegação e uso da loja no celular sem alterar desktop.
 - [ ] Instalação como aplicativo e suporte offline — adiado a pedido do usuário para outro momento.
 - [x] Validar vitrine e páginas de produtos no celular e computador; fotos por cor verificadas. Pedidos reais e edição autenticada do admin ainda exigem validação com a conta proprietária.
+
+## Repetir e excluir pedidos
+- [x] Adicionar repetição pelo carrinho com atualização dos preços e conferência de estoque; excluir do histórico apenas pedidos próprios sem pagamento confirmado, preservando registros de pagamento. Repetição e confirmação verificadas no computador e celular; exclusão completa testada com pedido temporário e removido após o teste. 16 testes passaram.

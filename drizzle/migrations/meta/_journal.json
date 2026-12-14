@@ -36,6 +36,13 @@
       "when": 1797259884344,
       "tag": "0004_add_mercadopago_order_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797273384099,
+      "tag": "0005_customer_hide_unpaid_orders",
+      "breakpoints": true
     }
   ]
 }

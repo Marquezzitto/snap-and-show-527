@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { pedidoPodeSerExcluido } from "./pedido-acoes";
 
 export interface PedidoResumo {
   numero: string;
@@ -8,6 +9,9 @@ export interface PedidoResumo {
   frete: number | null;
   frete_servico: string | null;
   payment_status: string;
+  paid_at: string | null;
+  mp_payment_id: string | null;
+  customer_hidden: boolean;
 }
 
 export const rotulosStatusPedido: Record<string, string> = {
@@ -25,7 +29,7 @@ export function pedidosQueryOptions(userId: string) {
       const { data, error } = await supabase
         .from("orders")
         .select(
-          "numero, total, created_at, frete, frete_servico, payment_status",
+          "numero, total, created_at, frete, frete_servico, payment_status, paid_at, mp_payment_id, customer_hidden",
         )
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
@@ -35,7 +39,7 @@ export function pedidosQueryOptions(userId: string) {
         throw new Error("Não foi possível carregar seus pedidos.");
       }
 
-      return data ?? [];
+      return (data ?? []).filter((pedido) => !pedido.customer_hidden || !pedidoPodeSerExcluido(pedido));
     },
   });
 }

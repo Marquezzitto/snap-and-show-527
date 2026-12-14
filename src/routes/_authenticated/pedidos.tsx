@@ -4,7 +4,14 @@ import {
   useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { useCart } from "@/lib/cart";
+import { useCatalog } from "@/lib/catalog";
+import { excluirPedido, repetirPedido } from "@/lib/pedido-acoes.functions";
+import { pedidoPodeSerExcluido } from "@/lib/pedido-acoes";
+import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { ChevronRight, PackageOpen } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -74,6 +81,31 @@ function classeStatus(status: string) {
 }
 
 function CartaoPedido({ pedido }: { pedido: PedidoResumo }) {
+  const queryClient = useQueryClient();
+  const { user } = Route.useRouteContext();
+  const { add, setOpen } = useCart();
+  const { refresh } = useCatalog();
+  const excluir = useServerFn(excluirPedido);
+  const repetir = useServerFn(repetirPedido);
+  const atualizar = () => queryClient.invalidateQueries({ queryKey: ["meus-pedidos", user.id] });
+  const exclusao = useMutation({
+    mutationFn: excluir,
+    onSuccess: async () => { await atualizar(); toast.success("Pedido excluído da sua lista."); },
+    onError: async (error) => { await atualizar(); toast.error(error.message); },
+  });
+  const repeticao = useMutation({
+    mutationFn: repetir,
+    onSuccess: async ({ itens }) => {
+      if (!await refresh()) {
+        toast.error("Não foi possível atualizar os preços. Tente novamente antes de repetir o pedido.");
+        return;
+      }
+      for (const item of itens) add(item, item.qtd);
+      setOpen(true);
+      toast.success("Itens adicionados ao carrinho com os preços atuais. Confira antes de finalizar.");
+    },
+    onError: (error) => toast.error(error.message),
+  });
   const aguardando =
     pedido.payment_status === "not_requested" ||
     pedido.payment_status === "pending";
@@ -124,6 +156,30 @@ function CartaoPedido({ pedido }: { pedido: PedidoResumo }) {
         </div>
         <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-accent" />
       </Link>
+      <div className="mt-2 flex flex-wrap gap-2 px-1">
+        <Button variant="outline" disabled={repeticao.isPending || exclusao.isPending} onClick={() => repeticao.mutate({ data: { numero: pedido.numero } })}>
+          {repeticao.isPending ? "Conferindo itens..." : "Repetir pedido"}
+        </Button>
+        {pedidoPodeSerExcluido(pedido) && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" className="text-destructive" disabled={exclusao.isPending || repeticao.isPending}>
+                {exclusao.isPending ? "Excluindo..." : "Excluir pedido"}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Excluir pedido {pedido.numero}?</AlertDialogTitle>
+                <AlertDialogDescription>O pedido será removido da sua lista. Isso não cancela pagamentos no Mercado Pago. Se um pagamento for confirmado depois, o pedido voltará a aparecer. Pedidos pagos não podem ser excluídos.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Manter pedido</AlertDialogCancel>
+                <AlertDialogAction onClick={() => exclusao.mutate({ data: { numero: pedido.numero } })}>Confirmar exclusão</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
+      </div>
     </li>
   );
 }
@@ -143,7 +199,7 @@ function MeusPedidos() {
             Meus pedidos
           </h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Acompanhe seus pedidos e continue os pagamentos que estiverem pendentes.
+            Acompanhe seus pedidos, continue pagamentos pendentes ou repita uma compra com os preços atuais.
           </p>
 
           {pedidos.length === 0 ? (

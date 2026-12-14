@@ -22,8 +22,8 @@ export function mergeProduct(product: Produto, override?: ProductOverride): Prod
     precoVista, parcela: precoVista > 0 ? valorParcela(precoVista) : 0 };
 }
 
-const CatalogContext = createContext<{ products: Produto[]; overrides: Record<string, ProductOverride>; refresh: () => Promise<void>; ready: boolean; healthy: boolean }>({
-  products: produtos, overrides: {}, refresh: async () => {}, ready: false, healthy: false,
+const CatalogContext = createContext<{ products: Produto[]; overrides: Record<string, ProductOverride>; refresh: () => Promise<boolean>; ready: boolean; healthy: boolean }>({
+  products: produtos, overrides: {}, refresh: async () => false, ready: false, healthy: false,
 });
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
@@ -41,6 +41,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       setOverrides(map); setFailed(false); }
     else setFailed(true);
     setReady(true);
+    return !error && !hidden.error;
   }
   useEffect(() => { void refresh(); }, []);
   const products = useMemo(() => produtos.filter((p) => overrides[p.id]?.visivel !== false).map((p) => mergeProduct(p, overrides[p.id])), [overrides]);

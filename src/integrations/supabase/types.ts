@@ -87,6 +87,7 @@ export type Database = {
         Row: {
           cliente: NonNullable<Json>
           created_at: string
+          customer_hidden: boolean
           email_enviado: boolean
           frete: number | null
           frete_servico: string | null
@@ -105,6 +106,7 @@ export type Database = {
         Insert: {
           cliente: NonNullable<Json>
           created_at?: string
+          customer_hidden?: boolean
           email_enviado?: boolean
           frete?: number | null
           frete_servico?: string | null
@@ -122,6 +124,7 @@ export type Database = {
         Update: {
           cliente?: NonNullable<Json>
           created_at?: string
+          customer_hidden?: boolean
           email_enviado?: boolean
           frete?: number | null
           frete_servico?: string | null
@@ -281,6 +284,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      hide_unpaid_order: { Args: { _numero: string }; Returns: boolean }
       public_stock: {
         Args: Record<PropertyKey, never>
         Returns: {
