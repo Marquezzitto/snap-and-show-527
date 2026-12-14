@@ -1,5 +1,8 @@
 # Entregas desta atualização
 
+## Meus pedidos
+- [x] Criar área autenticada “Meus pedidos” com todos os pedidos do cliente, inclusive aguardando pagamento, status, total e acesso direto ao pagamento/acompanhamento. Abertura pela conta e pelo pedido verificada com pedidos reais em computador e celular, sem criar pedidos ou cobranças.
+
 ## Retirada
 - [x] Oferecer retirada sem frete na Avenida Amador Bueno da Veiga, 1127, salvar no pedido e no aviso da loja e conferir total e pagamento. Alternância no checkout verificada em computador e celular; 11 testes passaram. Não foi criado pedido nem cobrança nesta verificação.
 

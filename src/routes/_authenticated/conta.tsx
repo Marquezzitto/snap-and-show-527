@@ -6,7 +6,6 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { buscarCep, carregarPerfil, perfilVazio, type Perfil } from "@/lib/perfil";
 import { useCart } from "@/lib/cart";
-import { brl } from "@/lib/pricing";
 import { useFavorites } from "@/lib/favorites";
 import { useCatalog } from "@/lib/catalog";
 import { Link } from "@tanstack/react-router";
@@ -26,8 +25,6 @@ export const Route = createFileRoute("/_authenticated/conta")({
 
 const input = "w-full rounded-xl border border-border bg-secondary px-4 py-2.5 text-sm text-foreground outline-none focus:border-accent";
 
-interface Pedido { numero: string; total: number; created_at: string; frete: number | null }
-
 function Conta() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
@@ -35,12 +32,10 @@ function Conta() {
   const { favorites } = useFavorites();
   const { products } = useCatalog();
   const [p, setP] = useState<Perfil>(perfilVazio);
-  const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
     carregarPerfil(user.id, user.email ?? "").then(setP);
-    supabase.from("orders").select("numero,total,created_at,frete").order("created_at", { ascending: false }).then(({ data }) => setPedidos((data as Pedido[]) ?? []));
   }, [user.id, user.email]);
 
   const set = (k: keyof Perfil) => (e: React.ChangeEvent<HTMLInputElement>) => setP((v) => ({ ...v, [k]: e.target.value }));
@@ -74,6 +69,10 @@ function Conta() {
           <h1 className="text-3xl font-black text-foreground">Minha conta</h1>
           <button onClick={sair} className="text-xs text-muted-foreground hover:text-foreground">Sair</button>
         </div>
+        <nav aria-label="Áreas da conta" className="mt-6 flex gap-2 border-b border-border">
+          <span aria-current="page" className="border-b-2 border-accent px-4 py-3 text-sm font-semibold text-foreground">Meu cadastro</span>
+          <Link to="/pedidos" className="border-b-2 border-transparent px-4 py-3 text-sm font-semibold text-muted-foreground hover:text-foreground">Meus pedidos</Link>
+        </nav>
         <form onSubmit={salvar} className="mt-6 grid gap-3 rounded-2xl border border-border bg-card p-5 sm:grid-cols-6">
           <p className="text-sm font-semibold text-foreground sm:col-span-6">Ficha de cadastro</p>
           <p className="text-xs text-muted-foreground sm:col-span-6">Para retirada, preencha nome, e-mail e telefone. O endereço é necessário apenas para receber por entrega.</p>
@@ -94,22 +93,6 @@ function Conta() {
         <section className="mt-6 rounded-2xl border border-border bg-card p-5"><h2 className="font-bold text-foreground">Benefícios e atendimento</h2><p className="mt-2 text-sm text-muted-foreground">Cupons e acompanhamento por etapas estarão disponíveis quando forem integrados à loja. Nenhum desconto ou etapa de pagamento é exibido sem confirmação.</p><p className="mt-2 text-sm text-muted-foreground">Precisa de ajuda? Use o botão de WhatsApp nesta página.</p></section>
         <section className="mt-9 rounded-2xl border border-border bg-card p-5"><h2 className="text-lg font-bold text-foreground">Favoritos</h2>{products.filter((item) => favorites.includes(item.id)).length ? <ul className="mt-3 space-y-3">{products.filter((item) => favorites.includes(item.id)).map((item) => <li key={item.id}><Link to="/produto/$productId" params={{ productId: item.id }} className="text-accent underline">{item.nome}</Link></li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">Você ainda não favoritou produtos.</p>}</section>
 
-        <h2 className="mt-10 text-lg font-bold text-foreground">Meus orçamentos</h2>
-        {pedidos.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">Nenhum pedido ainda.</p>
-        ) : (
-          <div className="mt-3 divide-y divide-border rounded-2xl border border-border bg-card">
-            {pedidos.map((o) => (
-              <div key={o.numero} className="flex items-center justify-between p-4 text-sm">
-                <div>
-                  <p className="font-semibold text-foreground">{o.numero}</p>
-                  <p className="text-xs text-muted-foreground">{new Date(o.created_at).toLocaleDateString("pt-BR")}</p>
-                </div>
-                <p className="font-bold text-foreground">{brl(Number(o.total))}{o.frete === null && <span className="ml-1 text-xs font-normal text-muted-foreground">+ frete</span>}</p>
-              </div>
-            ))}
-          </div>
-        )}
       </main>
       <SiteFooter />
     </div>

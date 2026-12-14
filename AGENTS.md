@@ -21,3 +21,4 @@
 - Express seasonal storefront styling through global semantic tokens and a homepage image without modifying saved carousel settings, prices or inventory so seasonal changes stay presentation-only.
 
 - Resolve order fulfillment server-side with the shared delivery helper and persist pickup in orders.frete_servico, so pickup never quotes or charges shipping and payment uses the stored total.
+- Keep the authenticated /pedidos history inclusive of every payment state and linked to /pedido/$numero, so customers can always resume pending payments or find their order number.
