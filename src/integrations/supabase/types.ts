@@ -285,6 +285,13 @@ export type Database = {
         Returns: string[]
       }
       hide_unpaid_order: { Args: { _numero: string }; Returns: boolean }
+      order_stock_quantities: {
+        Args: { _itens: Json; _keys: string[] }
+        Returns: {
+          codigo: string
+          quantidade: number
+        }[]
+      }
       public_stock: {
         Args: Record<PropertyKey, never>
         Returns: {
