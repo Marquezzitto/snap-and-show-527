@@ -1,6 +1,7 @@
 # Entregas desta atualização
 
 ## Mercado Pago
+- [ ] Liberar credenciais de produção no painel Mercado Pago — aguarda conferir o produto integrado na aplicação, pois a captura solicita Order ID e a loja usa Checkout Pro; pagamento MK-P3JSBB confirmado aprovado na API. Depois reconectar com a conta real e publicar.
 - [ ] Integrar Checkout Pro ao pedido existente, com valores conferidos no servidor, retorno e notificação de pagamento.
 - [ ] Testar o fluxo com a credencial de teste, sem movimentar dinheiro real; ativar vendas reais somente após conectar a credencial de produção.
 
