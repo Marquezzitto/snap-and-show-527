@@ -24,6 +24,7 @@ export type Database = {
           nome: string
           telefone: string
         }
+        ComputedFields: never
         Insert: {
           assunto: string
           created_at?: string
@@ -50,6 +51,7 @@ export type Database = {
           quantidade: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           codigo: string
           quantidade?: number
@@ -65,57 +67,71 @@ export type Database = {
       homepage_carousel: {
         Row: {
           id: string
-          slides: Json
+          slides: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
-          slides?: Json
+          slides?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
           id?: string
-          slides?: Json
+          slides?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
       }
       orders: {
         Row: {
-          cliente: Json
+          cliente: NonNullable<Json>
           created_at: string
           email_enviado: boolean
           frete: number | null
           frete_servico: string | null
           id: string
-          itens: Json
+          itens: NonNullable<Json>
+          mp_payment_id: string | null
+          mp_preference_id: string | null
           numero: string
+          paid_at: string | null
+          payment_status: string
           subtotal: number
           total: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          cliente: Json
+          cliente: NonNullable<Json>
           created_at?: string
           email_enviado?: boolean
           frete?: number | null
           frete_servico?: string | null
           id?: string
-          itens: Json
+          itens: NonNullable<Json>
+          mp_payment_id?: string | null
+          mp_preference_id?: string | null
           numero: string
+          paid_at?: string | null
+          payment_status?: string
           subtotal: number
           total: number
           user_id: string
         }
         Update: {
-          cliente?: Json
+          cliente?: NonNullable<Json>
           created_at?: string
           email_enviado?: boolean
           frete?: number | null
           frete_servico?: string | null
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
+          mp_payment_id?: string | null
+          mp_preference_id?: string | null
           numero?: string
+          paid_at?: string | null
+          payment_status?: string
           subtotal?: number
           total?: number
           user_id?: string
@@ -126,21 +142,22 @@ export type Database = {
         Row: {
           created_at: string
           descricao: string | null
-          fotos_adicionais: Json
-          fotos_cores: Json
-          fotos_ocultas: Json
+          fotos_adicionais: NonNullable<Json>
+          fotos_cores: NonNullable<Json>
+          fotos_ocultas: NonNullable<Json>
           nome: string | null
           preco_vista: number | null
           product_id: string
           updated_at: string
           visivel: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           descricao?: string | null
-          fotos_adicionais?: Json
-          fotos_cores?: Json
-          fotos_ocultas?: Json
+          fotos_adicionais?: NonNullable<Json>
+          fotos_cores?: NonNullable<Json>
+          fotos_ocultas?: NonNullable<Json>
           nome?: string | null
           preco_vista?: number | null
           product_id: string
@@ -150,9 +167,9 @@ export type Database = {
         Update: {
           created_at?: string
           descricao?: string | null
-          fotos_adicionais?: Json
-          fotos_cores?: Json
-          fotos_ocultas?: Json
+          fotos_adicionais?: NonNullable<Json>
+          fotos_cores?: NonNullable<Json>
+          fotos_ocultas?: NonNullable<Json>
           nome?: string | null
           preco_vista?: number | null
           product_id?: string
@@ -177,6 +194,7 @@ export type Database = {
           telefone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bairro?: string
           cep?: string
@@ -211,17 +229,18 @@ export type Database = {
       }
       shopping_carts: {
         Row: {
-          itens: Json
+          itens: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          itens?: Json
+          itens?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
-          itens?: Json
+          itens?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -233,6 +252,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -257,9 +277,12 @@ export type Database = {
         }
         Returns: boolean
       }
-      hidden_product_ids: { Args: never; Returns: string[] }
+      hidden_product_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       public_stock: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           codigo: string
           quantidade: number

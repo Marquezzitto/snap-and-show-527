@@ -1,5 +1,9 @@
 # Entregas desta atualização
 
+## Mercado Pago
+- [ ] Integrar Checkout Pro ao pedido existente, com valores conferidos no servidor, retorno e notificação de pagamento.
+- [ ] Testar o fluxo com a credencial de teste, sem movimentar dinheiro real; ativar vendas reais somente após conectar a credencial de produção.
+
 ## Preços do último portfólio
 - [x] Aplicar à loja os 131 valores exatos do Marks_Imports_Portfolio_82.pdf, preservando 22 itens sob consulta, fotos, estoque e edição existente; todos os valores recebidos pela loja conferidos com o PDF, parcelas e carrinho com uma e duas unidades verificados.
 
