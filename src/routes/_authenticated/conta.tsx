@@ -76,16 +76,17 @@ function Conta() {
         </div>
         <form onSubmit={salvar} className="mt-6 grid gap-3 rounded-2xl border border-border bg-card p-5 sm:grid-cols-6">
           <p className="text-sm font-semibold text-foreground sm:col-span-6">Ficha de cadastro</p>
+          <p className="text-xs text-muted-foreground sm:col-span-6">Para retirada, preencha nome, e-mail e telefone. O endereço é necessário apenas para receber por entrega.</p>
           <input required placeholder="Nome completo" value={p.nome} onChange={set("nome")} className={`${input} sm:col-span-6`} />
           <input required type="email" placeholder="E-mail" value={p.email} onChange={set("email")} className={`${input} sm:col-span-3`} />
           <input required placeholder="Telefone / WhatsApp" value={p.telefone} onChange={set("telefone")} className={`${input} sm:col-span-3`} />
-          <input required placeholder="CEP" value={p.cep} onChange={(e) => onCep(e.target.value)} className={`${input} sm:col-span-2`} />
-          <input required placeholder="Rua" value={p.rua} onChange={set("rua")} className={`${input} sm:col-span-4`} />
-          <input required placeholder="Número" value={p.numero} onChange={set("numero")} className={`${input} sm:col-span-2`} />
+          <input placeholder="CEP" value={p.cep} onChange={(e) => onCep(e.target.value)} className={`${input} sm:col-span-2`} />
+          <input placeholder="Rua" value={p.rua} onChange={set("rua")} className={`${input} sm:col-span-4`} />
+          <input placeholder="Número" value={p.numero} onChange={set("numero")} className={`${input} sm:col-span-2`} />
           <input placeholder="Complemento" value={p.complemento} onChange={set("complemento")} className={`${input} sm:col-span-4`} />
-          <input required placeholder="Bairro" value={p.bairro} onChange={set("bairro")} className={`${input} sm:col-span-2`} />
-          <input required placeholder="Cidade" value={p.cidade} onChange={set("cidade")} className={`${input} sm:col-span-3`} />
-          <input required placeholder="UF" maxLength={2} value={p.estado} onChange={set("estado")} className={`${input} sm:col-span-1`} />
+          <input placeholder="Bairro" value={p.bairro} onChange={set("bairro")} className={`${input} sm:col-span-2`} />
+          <input placeholder="Cidade" value={p.cidade} onChange={set("cidade")} className={`${input} sm:col-span-3`} />
+          <input placeholder="UF" maxLength={2} value={p.estado} onChange={set("estado")} className={`${input} sm:col-span-1`} />
           <button disabled={salvando} className="rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-60 sm:col-span-6">
             {salvando ? "Salvando..." : count > 0 ? "Salvar e continuar para o pedido" : "Salvar cadastro"}
           </button>

@@ -12,6 +12,7 @@ import {
   FRETE_GRATIS_MIN,
   type CartItem,
 } from "@/lib/cart";
+import { cadastroParaPedidoCompleto, ENDERECO_RETIRADA, ORIENTACAO_RETIRADA, type ModalidadeEntrega } from "@/lib/entrega";
 import { brl } from "@/lib/pricing";
 import { useCatalog } from "@/lib/catalog";
 import { getProductPhotos } from "@/data/productPhotos";
@@ -74,6 +75,7 @@ function Checkout() {
   const { lines, items, subtotal, clear } = useCart();
 
   const [perfil, setPerfil] = useState<Perfil | null>(null);
+  const [modalidade, setModalidade] = useState<ModalidadeEntrega>("entrega");
   const [opcoes, setOpcoes] = useState<Opcao[]>([]);
   const [disp, setDisp] = useState(true);
   const [freteId, setFreteId] = useState<string | null>(null);
@@ -90,7 +92,7 @@ function Checkout() {
   }, [user.id, user.email]);
 
   useEffect(() => {
-    if (!perfil?.cep || gratis || !items.length) {
+    if (modalidade === "retirada" || !perfil?.cep || gratis || !items.length) {
       return;
     }
 
@@ -116,9 +118,9 @@ function Checkout() {
       .finally(() => {
         setCotando(false);
       });
-  }, [perfil?.cep, gratis, items, cotar]);
+  }, [modalidade, perfil?.cep, gratis, items, cotar]);
 
-  const frete = gratis
+  const frete = modalidade === "retirada" || gratis
     ? 0
     : opcoes.find((opcao) => opcao.id === freteId)?.preco ?? null;
 
@@ -130,7 +132,8 @@ function Checkout() {
       const { numero, emailEnviado } = await criar({
         data: {
           itens: normalizarItens(items),
-          freteId,
+          freteId: modalidade === "retirada" ? null : freteId,
+          modalidade,
         },
       });
 
@@ -227,7 +230,23 @@ function Checkout() {
               </Link>
             </div>
 
-            {perfil && perfilCompleto(perfil) ? (
+            <fieldset className="mt-4 grid gap-2 sm:grid-cols-2">
+              <legend className="sr-only">Forma de recebimento</legend>
+              {([ ["entrega", "Receber no endereço"], ["retirada", "Retirar no local — sem frete"] ] as const).map(([valor, rotulo]) => (
+                <label key={valor} className={`flex cursor-pointer items-center gap-2 rounded-xl border p-3 ${modalidade === valor ? "border-accent bg-accent/10" : "border-border"}`}>
+                  <input type="radio" name="modalidade" value={valor} checked={modalidade === valor} onChange={() => setModalidade(valor)} />
+                  {rotulo}
+                </label>
+              ))}
+            </fieldset>
+
+            {modalidade === "retirada" ? (
+              <div className="mt-3 text-muted-foreground">
+                <p className="font-semibold text-foreground">{ENDERECO_RETIRADA}</p>
+                <p>{ORIENTACAO_RETIRADA}</p>
+                <p className="mt-2">Sem cobrança de frete. Para finalizar, informe nome, e-mail e telefone no cadastro.</p>
+              </div>
+            ) : perfil && perfilCompleto(perfil) ? (
               <p className="mt-2 text-muted-foreground">
                 {perfil.nome} • {perfil.telefone}
                 <br />
@@ -250,7 +269,7 @@ function Checkout() {
               </p>
             )}
 
-            {!gratis &&
+            {modalidade === "entrega" && !gratis &&
               perfil &&
               perfilCompleto(perfil) && (
                 <div className="mt-4 space-y-2">
@@ -323,12 +342,12 @@ function Checkout() {
 
             <span
               className={
-                gratis
+                modalidade === "retirada" || gratis
                   ? "font-semibold text-accent"
                   : "text-foreground"
               }
             >
-              {gratis
+              {modalidade === "retirada" ? "Grátis (retirada)" : gratis
                 ? "Grátis"
                 : frete === null
                   ? "A calcular"
@@ -336,7 +355,7 @@ function Checkout() {
             </span>
           </div>
 
-          {!gratis && (
+          {modalidade === "entrega" && !gratis && (
             <p className="mt-2 text-[11px] text-muted-foreground">
               Faltam{" "}
               {brl(FRETE_GRATIS_MIN - subtotal)} para frete
@@ -356,7 +375,7 @@ function Checkout() {
             disabled={
               enviando ||
               !perfil ||
-              !perfilCompleto(perfil)
+              !cadastroParaPedidoCompleto(perfil, modalidade)
             }
             onClick={finalizar}
             className="mt-5 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50"

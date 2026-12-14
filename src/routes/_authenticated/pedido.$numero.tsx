@@ -12,6 +12,7 @@ import {
   obterPedido,
 } from "@/lib/pagamento.functions";
 import { pagamentoPodeSerIniciado } from "@/lib/pagamento";
+import { ENDERECO_RETIRADA, SERVICO_RETIRADA, ORIENTACAO_RETIRADA } from "@/lib/entrega";
 import { brl } from "@/lib/pricing";
 
 export const Route = createFileRoute("/_authenticated/pedido/$numero")({
@@ -36,6 +37,7 @@ function Confirmacao() {
   const [pedido, setPedido] = useState<{
     total: number;
     frete: number | null;
+    frete_servico: string | null;
     payment_status: string;
   } | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -149,6 +151,13 @@ function Confirmacao() {
                 <span className="text-muted-foreground">Total do pedido</span>
                 <span className="font-semibold text-foreground">{brl(pedido.total)}</span>
               </div>
+              {pedido.frete_servico === SERVICO_RETIRADA && (
+                <div className="mt-4 border-t border-border pt-4 text-sm">
+                  <p className="font-semibold text-foreground">Retirada no local — sem frete</p>
+                  <p className="mt-1 text-muted-foreground">{ENDERECO_RETIRADA}</p>
+                  <p className="mt-1 text-muted-foreground">{ORIENTACAO_RETIRADA}</p>
+                </div>
+              )}
               {pagamentoPodeSerIniciado(pedido.payment_status, pedido.frete) ? (
                 <Button
                   disabled={pagando}

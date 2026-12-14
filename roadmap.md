@@ -1,5 +1,8 @@
 # Entregas desta atualização
 
+## Retirada
+- [x] Oferecer retirada sem frete na Avenida Amador Bueno da Veiga, 1127, salvar no pedido e no aviso da loja e conferir total e pagamento. Alternância no checkout verificada em computador e celular; 11 testes passaram. Não foi criado pedido nem cobrança nesta verificação.
+
 ## Mercado Pago
 - [ ] Liberar credenciais de produção no painel Mercado Pago — aguarda conferir o produto integrado na aplicação, pois a captura solicita Order ID e a loja usa Checkout Pro; pagamento MK-P3JSBB confirmado aprovado na API. Depois reconectar com a conta real e publicar.
 - [ ] Integrar Checkout Pro ao pedido existente, com valores conferidos no servidor, retorno e notificação de pagamento.

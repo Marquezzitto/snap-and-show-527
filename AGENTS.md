@@ -19,3 +19,5 @@
 - Maintain the router-derived sitemap with explicit route inclusion decisions and paginated public catalog visibility reads; omit inferred timestamps so hidden products and private pages stay excluded.
 - Keep imported supplier photo galleries and SKU image associations in shared catalog data with CDN asset pointers; merge by product code and preserve administrator additions and hidden photos so every storefront view agrees.
 - Express seasonal storefront styling through global semantic tokens and a homepage image without modifying saved carousel settings, prices or inventory so seasonal changes stay presentation-only.
+
+- Resolve order fulfillment server-side with the shared delivery helper and persist pickup in orders.frete_servico, so pickup never quotes or charges shipping and payment uses the stored total.
