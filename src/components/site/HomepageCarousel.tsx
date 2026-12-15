@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import useEmblaCarousel from "embla-carousel-react";
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Gift, Pause, Play } from "lucide-react";
 import { brl } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
 import { CatalogImage } from "./CatalogImage";
 import { getProductPhotos } from "@/data/productPhotos";
 import { useHomepageCarousel, resolveBanner } from "@/lib/homepage-carousel";
+import { type Produto } from "@/data/products";
+import christmasImage from "@/assets/seasonal/natal.png.asset.json";
+import { MATERIAL_BRINDE, COMPATIBILIDADE_BRINDE } from "@/lib/promo";
 
 export function BannerImage({ path, fallback, alt, className, priority = false }: { priority?: boolean; path: string; fallback?: string | undefined; alt: string; className: string }) {
   const [resolved, setResolved] = useState<{ path: string; url: string }>();
@@ -22,6 +25,10 @@ export function BannerImage({ path, fallback, alt, className, priority = false }
   return <CatalogImage src={src} alt={alt} width={1500} height={500} fetchPriority={priority ? "high" : "low"} className={className} />;
 }
 
+type Slide =
+  | { kind: "natal"; id: "natal" }
+  | { kind: "produto"; id: string; product: Produto; imagePath: string; fallback?: string | undefined };
+
 export function HomepageCarousel() {
   const { visibleSlides: visible, products, overrides } = useHomepageCarousel();
   const [ref, api] = useEmblaCarousel({ loop: true });
@@ -29,6 +36,16 @@ export function HomepageCarousel() {
   const [playing, setPlaying] = useState(false);
   useEffect(() => { setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
   const [interacting, setInteracting] = useState(false);
+
+  const slides = useMemo<Slide[]>(() => [
+    { kind: "natal", id: "natal" },
+    ...visible.flatMap((s) => {
+      const product = products.find((p) => p.id === s.productId);
+      if (!product) return [];
+      return [{ kind: "produto" as const, id: s.id, product, imagePath: s.imagePath, fallback: getProductPhotos(product, overrides[product.id]).gallery[0] }];
+    }),
+  ], [visible, products, overrides]);
+
   useEffect(() => {
     if (!api) return;
     const sync = () => setSelected(api.selectedScrollSnap());
@@ -37,27 +54,43 @@ export function HomepageCarousel() {
     return () => { api.off("select", sync); api.off("reInit", sync); };
   }, [api]);
   useEffect(() => {
-    if (!api || !playing || interacting || visible.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!api || !playing || interacting || slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => { if (!document.hidden) api.scrollNext(); }, 6000);
     return () => window.clearInterval(timer);
-  }, [api, playing, interacting, visible.length]);
-  if (!visible.length) return null;
+  }, [api, playing, interacting, slides.length]);
+
   return <section aria-label="Destaques Marks Imports" aria-roledescription="carrossel" className="relative overflow-hidden border-b border-border bg-background"
     onMouseEnter={() => setInteracting(true)} onMouseLeave={() => setInteracting(false)} onFocusCapture={() => setInteracting(true)} onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setInteracting(false); }}>
     <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_75%_40%,color-mix(in_oklab,var(--accent)_18%,transparent),transparent_60%)]" />
     <div className="relative mx-auto max-w-6xl px-4 py-6 sm:py-10">
       <div ref={ref} className="overflow-hidden rounded-2xl border border-border/60 bg-card/60 shadow-2xl backdrop-blur">
         <div className="flex touch-pan-y">
-          {visible.map((s, index) => {
-            const product = products.find((p) => p.id === s.productId);
-            if (!product) return null;
-            const fallback = getProductPhotos(product, overrides[product.id]).gallery[0];
-            const active = visible[selected]?.id === s.id;
-            return <div key={s.id} className="min-w-0 flex-[0_0_100%]" role="group" aria-roledescription="slide" aria-label={product.nome}>
+          {slides.map((slide, index) => {
+            if (slide.kind === "natal") {
+              return <div key={slide.id} className="min-w-0 flex-[0_0_100%]" role="group" aria-roledescription="slide" aria-label="Promoção de Natal Marks Imports">
+                <div className="relative isolate flex min-h-[340px] items-center overflow-hidden bg-seasonal text-seasonal-foreground sm:min-h-[440px]">
+                  <img src={christmasImage.url} alt="Presentes de Natal com laços e ramos de pinheiro" fetchPriority="high" className="christmas-hero-image absolute inset-0 -z-10 h-full w-full object-cover" />
+                  <div className="w-full px-6 py-10 sm:px-12 sm:py-14">
+                    <div className="max-w-xl">
+                      <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase text-seasonal-gold"><Gift className="h-4 w-4" /> Natal 2026</p>
+                      <h2 className="text-3xl font-black sm:text-5xl">Marks Imports</h2>
+                      <p className="mt-3 text-xl font-semibold sm:text-2xl">Um presente. Muitas possibilidades.</p>
+                      <p className="mt-3 max-w-sm text-sm leading-relaxed text-seasonal-foreground">Smartwatches, fones e acessórios para surpreender neste Natal.</p>
+                      <p className="mt-4 inline-flex items-center gap-2 rounded-lg border border-seasonal-gold/60 bg-background/70 px-4 py-2 text-sm font-semibold text-seasonal-gold"><Gift className="h-4 w-4 shrink-0" />Compre 2 relógios e ganhe 2 pulseiras de {MATERIAL_BRINDE}</p>
+                      <p className="mt-2 max-w-sm text-xs leading-relaxed text-seasonal-foreground">Relógios iguais ou diferentes. Brindes compatíveis com os {COMPATIBILIDADE_BRINDE}.</p>
+                      <Button asChild className="mt-6 gap-2"><a href="#produtos"><Gift className="h-4 w-4" />Escolher meu presente</a></Button>
+                    </div>
+                  </div>
+                </div>
+              </div>;
+            }
+            const { product, imagePath, fallback } = slide;
+            const active = slides[selected]?.id === slide.id;
+            return <div key={slide.id} className="min-w-0 flex-[0_0_100%]" role="group" aria-roledescription="slide" aria-label={product.nome}>
               <Link to="/produto/$productId" params={{ productId: product.id }} tabIndex={active ? 0 : -1} aria-label={`Ver ${product.nome}`} className="group block">
-                {s.imagePath ? (
+                {imagePath ? (
                   <div className="relative aspect-[2/1] w-full bg-secondary sm:aspect-[3/1]">
-                    <BannerImage priority={index === 0} path={s.imagePath} fallback={fallback} alt={product.nome} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" />
+                    <BannerImage priority={index === 1} path={imagePath} fallback={fallback} alt={product.nome} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" />
                     <span className="absolute bottom-4 right-4 hidden rounded-full bg-background/85 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-foreground backdrop-blur sm:inline-block">Ver produto →</span>
                   </div>
                 ) : (
@@ -69,7 +102,7 @@ export function HomepageCarousel() {
                       <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-bold text-accent-foreground transition-transform group-hover:translate-x-1">Ver produto <ArrowRight className="h-4 w-4" /></span>
                     </div>
                     <div className="order-1 flex h-48 items-center justify-center sm:order-2 sm:h-80">
-                      <BannerImage priority={index === 0} path="" fallback={fallback} alt={product.nome} className="max-h-full max-w-full object-contain drop-shadow-[0_25px_35px_rgba(0,0,0,0.5)] transition-transform duration-700 group-hover:scale-105" />
+                      <BannerImage priority={index === 1} path="" fallback={fallback} alt={product.nome} className="max-h-full max-w-full object-contain drop-shadow-[0_25px_35px_rgba(0,0,0,0.5)] transition-transform duration-700 group-hover:scale-105" />
                     </div>
                   </div>
                 )}
@@ -78,11 +111,11 @@ export function HomepageCarousel() {
           })}
         </div>
       </div>
-      {visible.length > 1 && <>
+      {slides.length > 1 && <>
         <Button variant="outline" size="icon" title="Imagem anterior" aria-label="Imagem anterior" onClick={() => api?.scrollPrev()} className="absolute left-1 top-1/2 hidden h-11 w-11 -translate-y-1/2 rounded-full border-border/60 bg-background/80 backdrop-blur sm:inline-flex"><ChevronLeft /></Button>
         <Button variant="outline" size="icon" title="Próxima imagem" aria-label="Próxima imagem" onClick={() => api?.scrollNext()} className="absolute right-1 top-1/2 hidden h-11 w-11 -translate-y-1/2 rounded-full border-border/60 bg-background/80 backdrop-blur sm:inline-flex"><ChevronRight /></Button>
         <div className="mt-4 flex items-center justify-center gap-1">
-          {visible.map((s, i) => <button key={s.id} type="button" aria-label={`Ir para imagem ${i + 1}`} aria-pressed={selected === i} onClick={() => api?.scrollTo(i)} className="flex h-8 items-center px-1"><span className={`block h-1 rounded-full transition-all duration-500 ${selected === i ? "w-10 bg-accent" : "w-5 bg-muted-foreground/30 hover:bg-muted-foreground/60"}`} /></button>)}
+          {slides.map((s, i) => <button key={s.id} type="button" aria-label={`Ir para imagem ${i + 1}`} aria-pressed={selected === i} onClick={() => api?.scrollTo(i)} className="flex h-8 items-center px-1"><span className={`block h-1 rounded-full transition-all duration-500 ${selected === i ? "w-10 bg-accent" : "w-5 bg-muted-foreground/30 hover:bg-muted-foreground/60"}`} /></button>)}
           <Button variant="ghost" size="icon" title={playing ? "Pausar carrossel" : "Reproduzir carrossel"} aria-label={playing ? "Pausar carrossel" : "Reproduzir carrossel"} onClick={() => setPlaying(!playing)} className="ml-2 h-8 w-8 text-muted-foreground">{playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}</Button>
         </div>
       </>}

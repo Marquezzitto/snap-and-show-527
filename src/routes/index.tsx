@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Gift, Heart, Search, ShoppingBag } from "lucide-react";
+import { Heart, Search, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { type Produto } from "@/data/products";
 import { getProductPhotos } from "@/data/productPhotos";
@@ -16,8 +16,6 @@ import { CatalogImage } from "@/components/site/CatalogImage";
 import { useFavorites } from "@/lib/favorites";
 import { HomepageCarousel } from "@/components/site/HomepageCarousel";
 import { buscarProdutos, ordenarProdutos } from "@/lib/vitrine";
-import christmasImage from "@/assets/seasonal/natal.png.asset.json";
-import { MATERIAL_BRINDE, COMPATIBILIDADE_BRINDE } from "@/lib/promo";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -226,22 +224,7 @@ function Vitrine() {
     <div className="min-h-screen bg-background pb-16 text-foreground md:pb-0">
       <SiteHeader />
 
-      <section className="relative isolate overflow-hidden border-b border-border bg-seasonal text-seasonal-foreground">
-        <img src={christmasImage.url} alt="Presentes de Natal com laços e ramos de pinheiro" fetchPriority="high" className="christmas-hero-image absolute inset-0 -z-10 h-full w-full object-cover" />
-        <div className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
-          <div className="max-w-xl">
-            <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase text-seasonal-gold"><Gift className="h-4 w-4" /> Natal 2026</p>
-            <h1 className="text-3xl font-black sm:text-5xl">Marks Imports</h1>
-            <p className="mt-3 text-xl font-semibold sm:text-2xl">Um presente. Muitas possibilidades.</p>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-seasonal-foreground">Smartwatches, fones e acessórios para surpreender neste Natal.</p>
-            <p className="mt-4 inline-flex items-center gap-2 rounded-lg border border-seasonal-gold/60 bg-background/70 px-4 py-2 text-sm font-semibold text-seasonal-gold"><Gift className="h-4 w-4 shrink-0" />Compre 2 relógios e ganhe 2 pulseiras de {MATERIAL_BRINDE}</p>
-            <p className="mt-2 max-w-sm text-xs leading-relaxed text-seasonal-foreground">Relógios iguais ou diferentes. Brindes compatíveis com os {COMPATIBILIDADE_BRINDE}.</p>
-            <br />
-            <Button asChild className="mt-6 gap-2"><a href="#produtos"><Gift className="h-4 w-4" />Escolher meu presente</a></Button>
-          </div>
-        </div>
-      </section>
-
+      <h1 className="sr-only">Marks Imports — Smartwatches e acessórios</h1>
       {!pesquisando && <HomepageCarousel />}
 
       <div className="border-b border-border bg-background px-4 py-4">
