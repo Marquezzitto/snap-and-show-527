@@ -16,3 +16,12 @@ export function moveSlide(slides: HomepageSlide[], from: number, to: number) {
   result.splice(to, 0, slide);
   return result;
 }
+
+export function completarSlides(slides: HomepageSlide[], defaults: HomepageSlide[]) {
+  const result = [...slides].slice(0, 5);
+  for (const slide of defaults) {
+    if (result.length >= 5) break;
+    if (!result.some((existing) => existing.productId === slide.productId)) result.push(slide);
+  }
+  return result;
+}

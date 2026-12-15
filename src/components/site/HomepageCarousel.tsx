@@ -8,7 +8,7 @@ import { CatalogImage } from "./CatalogImage";
 import { getProductPhotos } from "@/data/productPhotos";
 import { useHomepageCarousel, resolveBanner } from "@/lib/homepage-carousel";
 
-export function BannerImage({ path, fallback, alt, className }: { path: string; fallback?: string | undefined; alt: string; className: string }) {
+export function BannerImage({ path, fallback, alt, className, priority = false }: { priority?: boolean; path: string; fallback?: string | undefined; alt: string; className: string }) {
   const [resolved, setResolved] = useState<{ path: string; url: string }>();
   useEffect(() => {
     if (!path) { setResolved(undefined); return; }
@@ -19,15 +19,15 @@ export function BannerImage({ path, fallback, alt, className }: { path: string; 
     return () => { active = false; window.clearInterval(timer); };
   }, [path]);
   const src = path && resolved?.path === path ? resolved.url : fallback;
-  return <CatalogImage src={src} alt={alt} className={className} />;
+  return <CatalogImage src={src} alt={alt} width={1500} height={500} fetchPriority={priority ? "high" : "low"} className={className} />;
 }
 
 export function HomepageCarousel() {
-  const { slides, products, overrides } = useHomepageCarousel();
-  const visible = slides.filter((s) => products.some((p) => p.id === s.productId));
+  const { visibleSlides: visible, products, overrides } = useHomepageCarousel();
   const [ref, api] = useEmblaCarousel({ loop: true });
   const [selected, setSelected] = useState(0);
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => { setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); }, []);
   const [interacting, setInteracting] = useState(false);
   useEffect(() => {
     if (!api) return;
@@ -48,7 +48,7 @@ export function HomepageCarousel() {
     <div className="relative mx-auto max-w-6xl px-4 py-6 sm:py-10">
       <div ref={ref} className="overflow-hidden rounded-2xl border border-border/60 bg-card/60 shadow-2xl backdrop-blur">
         <div className="flex touch-pan-y">
-          {visible.map((s) => {
+          {visible.map((s, index) => {
             const product = products.find((p) => p.id === s.productId);
             if (!product) return null;
             const fallback = getProductPhotos(product, overrides[product.id]).gallery[0];
@@ -57,7 +57,7 @@ export function HomepageCarousel() {
               <Link to="/produto/$productId" params={{ productId: product.id }} tabIndex={active ? 0 : -1} aria-label={`Ver ${product.nome}`} className="group block">
                 {s.imagePath ? (
                   <div className="relative aspect-[2/1] w-full bg-secondary sm:aspect-[3/1]">
-                    <BannerImage path={s.imagePath} fallback={fallback} alt={product.nome} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" />
+                    <BannerImage priority={index === 0} path={s.imagePath} fallback={fallback} alt={product.nome} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" />
                     <span className="absolute bottom-4 right-4 hidden rounded-full bg-background/85 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-foreground backdrop-blur sm:inline-block">Ver produto →</span>
                   </div>
                 ) : (
@@ -69,7 +69,7 @@ export function HomepageCarousel() {
                       <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-bold text-accent-foreground transition-transform group-hover:translate-x-1">Ver produto <ArrowRight className="h-4 w-4" /></span>
                     </div>
                     <div className="order-1 flex h-48 items-center justify-center sm:order-2 sm:h-80">
-                      <BannerImage path="" fallback={fallback} alt={product.nome} className="max-h-full max-w-full object-contain drop-shadow-[0_25px_35px_rgba(0,0,0,0.5)] transition-transform duration-700 group-hover:scale-105" />
+                      <BannerImage priority={index === 0} path="" fallback={fallback} alt={product.nome} className="max-h-full max-w-full object-contain drop-shadow-[0_25px_35px_rgba(0,0,0,0.5)] transition-transform duration-700 group-hover:scale-105" />
                     </div>
                   </div>
                 )}

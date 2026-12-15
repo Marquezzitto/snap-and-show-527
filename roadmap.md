@@ -56,3 +56,7 @@
 
 ## Segurança do carrossel
 - [x] Restringir leitura pública ao carrossel principal, preservando leitura e edição administrativas. Leitura anônima das três imagens verificada; políticas conferidas e alerta selecionado resolvido na nova verificação básica.
+
+## Vitrine e busca atual
+- [x] Substituir banner natalino pelo carrossel com cinco fotos editáveis, preservar imagens salvas e ocultá-lo nas pesquisas. Cinco fotos e navegação verificadas na loja.
+- [x] Adicionar busca por semelhantes e ordenação por preço/nome; busca, preços em ordem global, restauração após recarregar e celular sem transbordamento verificados; oito testes passaram.

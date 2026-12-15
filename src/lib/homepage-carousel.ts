@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getProductPhotos } from "@/data/productPhotos";
 import { useCatalog } from "@/lib/catalog";
-import type { HomepageSlide } from "./homepage-carousel-model";
+import { completarSlides, type HomepageSlide } from "./homepage-carousel-model";
 
 export const BANNER_BUCKET = "homepage-banners";
 
@@ -24,15 +24,16 @@ export function useHomepageCarousel() {
       return result;
     },
   });
-  const defaults: HomepageSlide[] = products.filter((p) => getProductPhotos(p, overrides[p.id]).gallery.length > 0).slice(0, 3)
+  const defaults: HomepageSlide[] = products.filter((p) => getProductPhotos(p, overrides[p.id]).gallery.length > 0).slice(0, 10)
     .map((p) => ({ id: `default-${p.id}`, productId: p.id, imagePath: "" }));
-  const slides = query.data === null ? defaults : query.data ?? [];
+  const slides = query.isPending || query.isError ? [] : completarSlides(query.data ?? [], defaults);
+  const visibleSlides = completarSlides(slides.filter((slide) => products.some((p) => p.id === slide.productId)), defaults);
   async function save(next: HomepageSlide[]) {
     const { error } = await supabase.from("homepage_carousel").upsert({ id: "main", slides: next.map((s) => ({ ...s })), updated_at: new Date().toISOString() });
     if (error) throw error;
     queryClient.setQueryData(["homepage-carousel"], next);
   }
-  return { slides, products, overrides, save, loading: query.isPending, error: query.isError, retry: query.refetch };
+  return { slides, visibleSlides, products, overrides, save, loading: query.isPending, error: query.isError, retry: query.refetch };
 }
 
 export async function resolveBanner(path: string) {

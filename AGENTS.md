@@ -24,3 +24,6 @@
 - Resolve order fulfillment server-side with the shared delivery helper and persist pickup in orders.frete_servico, so pickup never quotes or charges shipping and payment uses the stored total.
 - Keep the authenticated /pedidos history inclusive of every payment state and linked to /pedido/$numero, so customers can always resume pending payments or find their order number.
 - Remove unpaid orders from customer history through an owner-scoped atomic RPC, preserving payment records and resurfacing confirmed payments; repeat orders through current catalog validation into the cart, never by copying historical totals or charging automatically.
+
+- Keep storefront search and ordering in optional URL parameters, with shared matching/sorting helpers and consultation prices last; show one globally sorted result grid so categories cannot override price order.
+- Complete the five homepage carousel slots with catalog photos while preserving configured banners; hide the carousel during searches and keep all slots editable in the administrator editor.
