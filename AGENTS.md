@@ -27,3 +27,5 @@
 
 - Keep storefront search and ordering in optional URL parameters, with shared matching/sorting helpers and consultation prices last; show one globally sorted result grid so categories cannot override price order.
 - Complete the five homepage carousel slots with catalog photos while preserving configured banners; hide the carousel during searches and keep all slots editable in the administrator editor.
+
+- Render the seasonal promotion as a slide inside the homepage carousel, preserving the five editable product slides and shared navigation, so the banner never becomes a separate section.
