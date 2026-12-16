@@ -85,6 +85,12 @@ export type Database = {
       }
       orders: {
         Row: {
+          cancellation_decided_at: string | null
+          cancellation_decided_by: string | null
+          cancellation_reason: string | null
+          cancellation_requested_at: string | null
+          cancellation_status: string
+          cancellation_stock_restored_at: string | null
           cliente: NonNullable<Json>
           created_at: string
           customer_hidden: boolean
@@ -104,6 +110,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cancellation_decided_at?: string | null
+          cancellation_decided_by?: string | null
+          cancellation_reason?: string | null
+          cancellation_requested_at?: string | null
+          cancellation_status?: string
+          cancellation_stock_restored_at?: string | null
           cliente: NonNullable<Json>
           created_at?: string
           customer_hidden?: boolean
@@ -122,6 +134,12 @@ export type Database = {
           user_id: string
         }
         Update: {
+          cancellation_decided_at?: string | null
+          cancellation_decided_by?: string | null
+          cancellation_reason?: string | null
+          cancellation_requested_at?: string | null
+          cancellation_status?: string
+          cancellation_stock_restored_at?: string | null
           cliente?: NonNullable<Json>
           created_at?: string
           customer_hidden?: boolean
@@ -298,6 +316,14 @@ export type Database = {
           codigo: string
           quantidade: number
         }[]
+      }
+      request_order_cancellation: {
+        Args: { _motivo: string; _numero: string }
+        Returns: boolean
+      }
+      resolve_order_cancellation: {
+        Args: { _decisao: string; _numero: string }
+        Returns: string
       }
     }
     Enums: {

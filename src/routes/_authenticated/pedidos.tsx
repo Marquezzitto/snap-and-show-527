@@ -18,6 +18,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { Button } from "@/components/ui/button";
 import { brl } from "@/lib/pricing";
 import { SERVICO_RETIRADA } from "@/lib/entrega";
+import { cancelamentoBloqueiaPagamento, rotulosCancelamento } from "@/lib/cancelamento";
 import {
   pedidosQueryOptions,
   rotulosStatusPedido,
@@ -106,9 +107,10 @@ function CartaoPedido({ pedido }: { pedido: PedidoResumo }) {
     },
     onError: (error) => toast.error(error.message),
   });
-  const aguardando =
+  const aguardando = !cancelamentoBloqueiaPagamento(pedido.cancellation_status) && (
     pedido.payment_status === "not_requested" ||
-    pedido.payment_status === "pending";
+    pedido.payment_status === "pending"
+  );
   const status =
     rotulosStatusPedido[pedido.payment_status] ?? "Pedido recebido";
 
@@ -128,6 +130,11 @@ function CartaoPedido({ pedido }: { pedido: PedidoResumo }) {
             >
               {status}
             </span>
+            {pedido.cancellation_status !== "none" && (
+              <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
+                {rotulosCancelamento[pedido.cancellation_status] ?? pedido.cancellation_status}
+              </span>
+            )}
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             Feito em{" "}
@@ -151,7 +158,9 @@ function CartaoPedido({ pedido }: { pedido: PedidoResumo }) {
             )}
           </p>
           <p className="mt-2 text-sm font-semibold text-accent">
-            {aguardando ? "Continuar para o pagamento" : "Ver detalhes do pedido"}
+            {pedido.cancellation_status === "requested"
+              ? "Acompanhar solicitação de cancelamento"
+              : aguardando ? "Continuar para o pagamento" : "Ver detalhes do pedido"}
           </p>
         </div>
         <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-accent" />

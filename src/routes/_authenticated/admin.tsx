@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { useCatalog } from "@/lib/catalog";
 import { ProductEditor } from "@/components/site/ProductEditor";
 import { HomepageCarouselEditor } from "@/components/site/HomepageCarouselEditor";
+import { AdminOrders } from "@/components/site/AdminOrders";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
@@ -157,6 +158,7 @@ function Admin() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
       <main className="mx-auto max-w-5xl px-4 py-8">
+        <AdminOrders />
         <HomepageCarouselEditor />
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>

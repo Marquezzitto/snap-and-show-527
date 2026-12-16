@@ -10,7 +10,7 @@ export const excluirPedido = createServerFn({ method: "POST" })
   .inputValidator(input)
   .handler(async ({ data, context }) => {
     const { data: pedido, error } = await context.supabase.from("orders")
-      .select("payment_status, paid_at, mp_payment_id")
+      .select("payment_status, paid_at, mp_payment_id, cancellation_status")
       .eq("numero", data.numero).eq("user_id", context.userId).maybeSingle();
     if (error || !pedido) throw new Error("Pedido não encontrado.");
     if (!pedidoPodeSerExcluido(pedido)) throw new Error("Pedidos com pagamento confirmado não podem ser excluídos.");

@@ -14,6 +14,11 @@ describe("exclusão de pedidos", () => {
     expect(pedidoPodeSerExcluido({ ...pedido, paid_at: "2026-12-14" })).toBe(false);
     expect(pedidoPodeSerExcluido({ ...pedido, mp_payment_id: "123" })).toBe(false);
   });
+  test("não esconde cancelamento em análise nem pedido cancelado", () => {
+    expect(pedidoPodeSerExcluido({ ...pedido, cancellation_status: "requested" })).toBe(false);
+    expect(pedidoPodeSerExcluido({ ...pedido, cancellation_status: "cancelled" })).toBe(false);
+    expect(pedidoPodeSerExcluido({ ...pedido, cancellation_status: "rejected" })).toBe(true);
+  });
 });
 
 describe("repetição de pedidos", () => {

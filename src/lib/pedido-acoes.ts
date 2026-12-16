@@ -4,9 +4,11 @@ export function pedidoPodeSerExcluido(pedido: {
   payment_status: string;
   paid_at: string | null;
   mp_payment_id: string | null;
+  cancellation_status?: string;
 }) {
   return ["not_requested", "pending"].includes(pedido.payment_status) &&
-    pedido.paid_at === null && pedido.mp_payment_id === null;
+    pedido.paid_at === null && pedido.mp_payment_id === null &&
+    !["requested", "cancelled"].includes(pedido.cancellation_status ?? "none");
 }
 
 const linhaSchema = z.object({

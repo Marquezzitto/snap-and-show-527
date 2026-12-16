@@ -57,6 +57,20 @@
       "when": 1797273813992,
       "tag": "0007_restore_stock_on_unpaid_order_removal",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797430213924,
+      "tag": "0008_order_cancellation_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797430264053,
+      "tag": "0009_optimize_admin_order_read_policy",
+      "breakpoints": true
     }
   ]
 }

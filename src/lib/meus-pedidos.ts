@@ -12,6 +12,8 @@ export interface PedidoResumo {
   paid_at: string | null;
   mp_payment_id: string | null;
   customer_hidden: boolean;
+  cancellation_status: string;
+  cancellation_requested_at: string | null;
 }
 
 export const rotulosStatusPedido: Record<string, string> = {
@@ -29,7 +31,7 @@ export function pedidosQueryOptions(userId: string) {
       const { data, error } = await supabase
         .from("orders")
         .select(
-          "numero, total, created_at, frete, frete_servico, payment_status, paid_at, mp_payment_id, customer_hidden",
+          "numero, total, created_at, frete, frete_servico, payment_status, paid_at, mp_payment_id, customer_hidden, cancellation_status, cancellation_requested_at",
         )
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
