@@ -1,9 +1,9 @@
 # Entregas desta atualização
 
 ## Cancelamento de pedidos
-- [ ] Permitir que o cliente solicite cancelamento sem cancelar diretamente, com aviso por e-mail à loja e bloqueio de novo pagamento durante a análise.
-- [ ] Listar todos os pedidos no acesso administrativo, com aprovação ou recusa da solicitação e devolução única do estoque ao cancelar.
-- [ ] Mostrar o andamento do cancelamento ao cliente e deixar claro que pagamento aprovado exige estorno separado no Mercado Pago.
+- [x] Permitir que o cliente solicite cancelamento sem cancelar diretamente, com aviso por e-mail à loja e bloqueio de novo pagamento durante a análise. Fluxo e envio de e-mail verificados com pedido temporário.
+- [x] Listar todos os pedidos no acesso administrativo, com aprovação ou recusa da solicitação e devolução única do estoque ao cancelar. Aprovação elevou o estoque de teste de 5 para 7; recusa preservou o estoque e o pagamento.
+- [x] Mostrar o andamento do cancelamento ao cliente e deixar claro que pagamento aprovado exige estorno separado no Mercado Pago. Desktop e celular verificados; 23 testes passaram.
 
 ## Meus pedidos
 - [x] Criar área autenticada “Meus pedidos” com todos os pedidos do cliente, inclusive aguardando pagamento, status, total e acesso direto ao pagamento/acompanhamento. Abertura pela conta e pelo pedido verificada com pedidos reais em computador e celular, sem criar pedidos ou cobranças.

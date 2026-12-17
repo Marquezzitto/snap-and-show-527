@@ -26,7 +26,7 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
               <p className="text-[10px] uppercase tracking-widest text-accent">Presentes de Natal</p>
             </div>
           </Link>
-          <nav className="flex items-center gap-1 text-sm">
+          <nav className="flex max-w-full flex-wrap items-center gap-1 text-sm">
             <Link to="/" className="rounded-lg px-3 py-2 text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }} activeOptions={{ exact: true }}>
               Produtos
             </Link>

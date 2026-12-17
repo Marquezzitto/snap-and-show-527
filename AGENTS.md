@@ -29,3 +29,4 @@
 - Complete the five homepage carousel slots with catalog photos while preserving configured banners; hide the carousel during searches and keep all slots editable in the administrator editor.
 
 - Render the seasonal promotion as a slide inside the homepage carousel, preserving the five editable product slides and shared navigation, so the banner never becomes a separate section.
+- Process order cancellations through owner-scoped request and admin-only decision RPCs; restore stock once on approval and never imply that cancellation automatically refunds Mercado Pago payments.
