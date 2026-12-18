@@ -6,12 +6,14 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { cancelamentoPodeSerSolicitado } from "./cancelamento";
 import { enviarEmailLoja, esc } from "./email.server";
 import { brl } from "./pricing";
+import { etapasPedido, itensPedidoSchema } from "./andamento";
 
 const numeroPedido = z.string().regex(/^MK-[A-Z0-9]{6}$/);
 const clienteSchema = z.object({
   nome: z.string().default("Cliente"),
   email: z.string().default(""),
   telefone: z.string().default(""),
+  endereco: z.string().default(""),
 });
 
 async function exigirAdmin(userId: string, supabase: SupabaseClient<Database>) {
@@ -62,7 +64,7 @@ export const solicitarCancelamento = createServerFn({ method: "POST" })
           <b>Total:</b> ${brl(Number(pedido.total))}<br>
           <b>Pagamento:</b> ${esc(pedido.payment_status)}</p>
        <p><b>Motivo:</b><br>${esc(data.motivo).replace(/\n/g, "<br>")}</p>
-       <p><a href="https://marksimports.com.br/admin">Abrir a administração para aprovar ou recusar</a></p>
+       <p><a href="https://marksimports.com.br/pedidos">Abrir Meus pedidos para aprovar ou recusar</a></p>
        ${pedido.payment_status === "paid" ? "<p><b>Atenção:</b> aprovar o cancelamento não faz o estorno. Depois de aprovar, devolva o pagamento pelo Mercado Pago.</p>" : ""}`,
       cliente.email || undefined,
     );
@@ -82,7 +84,7 @@ export const listarPedidosAdmin = createServerFn({ method: "GET" })
     await exigirAdmin(context.userId, context.supabase);
     let consulta = context.supabase
       .from("orders")
-      .select("numero, created_at, total, payment_status, cliente, customer_hidden, cancellation_status, cancellation_reason, cancellation_requested_at, cancellation_decided_at")
+      .select("numero, created_at, subtotal, frete, frete_servico, total, payment_status, cliente, itens, fulfillment_status, fulfillment_note, customer_hidden, cancellation_status, cancellation_reason, cancellation_requested_at, cancellation_decided_at")
       .order("created_at", { ascending: false })
       .order("numero", { ascending: false })
       .range(data.offset, data.offset + 29);
@@ -95,6 +97,7 @@ export const listarPedidosAdmin = createServerFn({ method: "GET" })
     return (pedidos ?? []).map((pedido) => ({
       ...pedido,
       cliente: clienteSchema.parse(pedido.cliente),
+      itens: itensPedidoSchema.parse(pedido.itens),
     }));
   });
 
@@ -117,4 +120,24 @@ export const resolverCancelamento = createServerFn({ method: "POST" })
       throw new Error("Esta solicitação já foi atendida. Atualize a lista.");
     }
     return { status: resultado };
+  });
+
+export const atualizarAndamento = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ numero: numeroPedido, status: z.enum(etapasPedido), observacao: z.string().trim().max(1000) }).parse(data))
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context.userId, context.supabase);
+    const { data: salvo, error } = await context.supabase.rpc("update_order_fulfillment", { _numero: data.numero, _status: data.status, _note: data.observacao });
+    if (error || !salvo) throw new Error("Não foi possível atualizar. Confira se o pedido está pago, ativo e se a etapa corresponde à entrega.");
+    return { ok: true };
+  });
+
+export const cancelarPedidoAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ numero: numeroPedido, motivo: z.string().trim().min(5).max(1000) }).parse(data))
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context.userId, context.supabase);
+    const { data: status, error } = await context.supabase.rpc("admin_cancel_order", { _numero: data.numero, _reason: data.motivo });
+    if (error) throw new Error("Não foi possível cancelar este pedido. Atualize a lista e tente novamente.");
+    return { status };
   });

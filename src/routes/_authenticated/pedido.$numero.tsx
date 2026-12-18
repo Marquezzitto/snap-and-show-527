@@ -32,6 +32,8 @@ import {
 import { pagamentoPodeSerIniciado } from "@/lib/pagamento";
 import { ENDERECO_RETIRADA, SERVICO_RETIRADA, ORIENTACAO_RETIRADA } from "@/lib/entrega";
 import { brl } from "@/lib/pricing";
+import { rotuloAndamento, type ItemPedido } from "@/lib/andamento";
+import { OrderItems } from "@/components/site/OrderItems";
 
 export const Route = createFileRoute("/_authenticated/pedido/$numero")({
   staticData: { sitemap: false },
@@ -57,6 +59,9 @@ type PedidoDetalhe = {
   cancellation_requested_at: string | null;
   cancellation_decided_at: string | null;
   customer_hidden: boolean;
+  fulfillment_status: string;
+  fulfillment_note: string;
+  itens: ItemPedido[];
 };
 
 function Confirmacao() {
@@ -202,6 +207,9 @@ function Confirmacao() {
                 <span className="text-muted-foreground">Total do pedido</span>
                 <span className="font-semibold text-foreground">{brl(pedido.total)}</span>
               </div>
+              {pedido.payment_status === "paid" && !cancelado && <div className="mt-4 border-t border-border pt-4"><p className="text-xs text-muted-foreground">Andamento do pedido</p><p className="mt-1 font-bold text-accent">{rotuloAndamento(pedido.fulfillment_status)}</p></div>}
+              {pedido.fulfillment_note && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-muted-foreground">{pedido.fulfillment_note}</p>}
+              <div className="mt-4 border-t border-border pt-4"><h2 className="mb-3 text-sm font-semibold text-foreground">Itens do pedido</h2><OrderItems itens={pedido.itens} /></div>
               {pedido.cancellation_status !== "none" && (
                 <div className="mt-4 border-t border-border pt-4">
                   <p className="text-sm font-semibold text-foreground">

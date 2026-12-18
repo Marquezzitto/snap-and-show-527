@@ -15,6 +15,9 @@ import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader,
 import { ChevronRight, PackageOpen } from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { AdminOrders } from "@/components/site/AdminOrders";
+import { useIsAdmin } from "@/lib/estoque";
+import { rotuloAndamento } from "@/lib/andamento";
 import { Button } from "@/components/ui/button";
 import { brl } from "@/lib/pricing";
 import { SERVICO_RETIRADA } from "@/lib/entrega";
@@ -130,6 +133,9 @@ function CartaoPedido({ pedido }: { pedido: PedidoResumo }) {
             >
               {status}
             </span>
+            {pedido.payment_status === "paid" && pedido.cancellation_status !== "cancelled" && (
+              <span className="rounded-full bg-accent/10 px-2.5 py-1 text-xs font-semibold text-accent">{rotuloAndamento(pedido.fulfillment_status)}</span>
+            )}
             {pedido.cancellation_status !== "none" && (
               <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
                 {rotulosCancelamento[pedido.cancellation_status] ?? pedido.cancellation_status}
@@ -144,6 +150,7 @@ function CartaoPedido({ pedido }: { pedido: PedidoResumo }) {
               year: "numeric",
             })}
           </p>
+          {pedido.fulfillment_note && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">{pedido.fulfillment_note}</p>}
           {pedido.frete_servico === SERVICO_RETIRADA && (
             <p className="mt-1 text-xs text-muted-foreground">
               Retirada no local
@@ -195,15 +202,16 @@ function CartaoPedido({ pedido }: { pedido: PedidoResumo }) {
 
 function MeusPedidos() {
   const { user } = Route.useRouteContext();
+  const { isAdmin, checking } = useIsAdmin();
   const { data: pedidos } = useSuspenseQuery(pedidosQueryOptions(user.id));
 
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-5 py-10">
+      <main className={`mx-auto px-5 py-10 ${isAdmin ? "max-w-5xl" : "max-w-3xl"}`}>
         <h1 className="text-3xl font-black text-foreground">Minha conta</h1>
         <NavegacaoConta />
-        <section aria-labelledby="titulo-pedidos" className="mt-8">
+        {checking ? <p className="mt-8 text-muted-foreground">Carregando pedidos...</p> : isAdmin ? <AdminOrders /> : <section aria-labelledby="titulo-pedidos" className="mt-8">
           <h2 id="titulo-pedidos" className="text-2xl font-bold text-foreground">
             Meus pedidos
           </h2>
@@ -228,7 +236,7 @@ function MeusPedidos() {
               ))}
             </ul>
           )}
-        </section>
+        </section>}
       </main>
       <SiteFooter />
     </div>

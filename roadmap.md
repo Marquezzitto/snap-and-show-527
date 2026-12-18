@@ -1,3 +1,10 @@
+# Gestão profissional de pedidos
+- [ ] Reunir os pedidos de todos os clientes em Meus pedidos da conta administradora, com itens, cores, tamanhos e quantidades.
+- [ ] Adicionar aprovação e acompanhamento de pedidos pagos: em separação, enviado, em rota e pronto para retirada; edição de status e observações.
+- [ ] Permitir cancelamento administrativo com confirmação, manter aprovação/recusa de solicitações e devolução única de estoque.
+- [ ] Conferir segurança, testes e apresentação em computador e celular.
+- [ ] Confirmar o escopo adicional de Editar pedido com a proprietária.
+
 # Entregas desta atualização
 
 ## Cancelamento de pedidos

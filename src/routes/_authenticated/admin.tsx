@@ -8,7 +8,6 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { useCatalog } from "@/lib/catalog";
 import { ProductEditor } from "@/components/site/ProductEditor";
 import { HomepageCarouselEditor } from "@/components/site/HomepageCarouselEditor";
-import { AdminOrders } from "@/components/site/AdminOrders";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
@@ -158,7 +157,11 @@ function Admin() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
       <main className="mx-auto max-w-5xl px-4 py-8">
-        <AdminOrders />
+        <div className="mb-6 rounded-2xl border border-border bg-card p-5">
+          <h2 className="text-xl font-bold">Gerenciar pedidos dos clientes</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Os itens, etapas de entrega e cancelamentos estão na aba Meus pedidos.</p>
+          <Link to="/pedidos" className="mt-3 inline-block font-semibold text-accent">Abrir Meus pedidos</Link>
+        </div>
         <HomepageCarouselEditor />
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>

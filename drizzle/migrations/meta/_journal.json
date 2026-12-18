@@ -71,6 +71,13 @@
       "when": 1797430264053,
       "tag": "0009_optimize_admin_order_read_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797555820086,
+      "tag": "0010_order_fulfillment_management",
+      "breakpoints": true
     }
   ]
 }

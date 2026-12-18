@@ -97,6 +97,8 @@ export type Database = {
           email_enviado: boolean
           frete: number | null
           frete_servico: string | null
+          fulfillment_note: string
+          fulfillment_status: string
           id: string
           itens: NonNullable<Json>
           mp_payment_id: string | null
@@ -122,6 +124,8 @@ export type Database = {
           email_enviado?: boolean
           frete?: number | null
           frete_servico?: string | null
+          fulfillment_note?: string
+          fulfillment_status?: string
           id?: string
           itens: NonNullable<Json>
           mp_payment_id?: string | null
@@ -146,6 +150,8 @@ export type Database = {
           email_enviado?: boolean
           frete?: number | null
           frete_servico?: string | null
+          fulfillment_note?: string
+          fulfillment_status?: string
           id?: string
           itens?: NonNullable<Json>
           mp_payment_id?: string | null
@@ -291,6 +297,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_cancel_order: {
+        Args: { _numero: string; _reason: string }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -324,6 +334,10 @@ export type Database = {
       resolve_order_cancellation: {
         Args: { _decisao: string; _numero: string }
         Returns: string
+      }
+      update_order_fulfillment: {
+        Args: { _note?: string; _numero: string; _status: string }
+        Returns: boolean
       }
     }
     Enums: {
