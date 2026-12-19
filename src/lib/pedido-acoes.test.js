@@ -1,5 +1,5 @@
 import { describe, test, expect } from "bun:test";
-import { pedidoPodeSerExcluido, itensParaRepetir } from "./pedido-acoes";
+import { pedidoPodeSerExcluido, itensParaRepetir, adminPodeExcluirPedido, pedidoPrecisaDevolverEstoque, pedidoTemRegistroDePagamento } from "./pedido-acoes";
 
 describe("exclusão de pedidos", () => {
   const pedido = { payment_status: "not_requested", paid_at: null, mp_payment_id: null };
@@ -36,5 +36,44 @@ describe("repetição de pedidos", () => {
     expect(() => itensParaRepetir(linhas, produtos, { "001:Preto": 0 })).toThrow();
     expect(() => itensParaRepetir([...linhas, ...linhas], produtos, { "001:Preto": 3 })).toThrow();
     expect(itensParaRepetir(linhas, produtos, { "001:Preto": 2 })).toHaveLength(1);
+  });
+});
+
+describe("exclusão de pedidos pelo administrador", () => {
+  const base = { payment_status: "not_requested", paid_at: null, mp_payment_id: null, cancellation_status: "none" };
+  test("permite pedido sem pagamento, pendente ou já cancelado", () => {
+    expect(adminPodeExcluirPedido(base).permitido).toBe(true);
+    expect(adminPodeExcluirPedido({ ...base, payment_status: "pending" }).permitido).toBe(true);
+    expect(adminPodeExcluirPedido({ ...base, payment_status: "pending", cancellation_status: "cancelled" }).permitido).toBe(true);
+    expect(adminPodeExcluirPedido({ ...base, cancellation_status: "rejected" }).permitido).toBe(true);
+  });
+  test("pedido cancelado pode ser excluído mesmo com pagamento confirmado ou estornado", () => {
+    for (const payment_status of ["not_requested", "pending", "paid", "refunded", "charged_back"]) {
+      expect(adminPodeExcluirPedido({ ...base, payment_status, mp_payment_id: "123", paid_at: "2026-12-14", cancellation_status: "cancelled" }).permitido).toBe(true);
+    }
+  });
+  test("avisa quando excluir apagaria o registro de um pagamento", () => {
+    expect(pedidoTemRegistroDePagamento(base)).toBe(false);
+    expect(pedidoTemRegistroDePagamento({ ...base, payment_status: "pending" })).toBe(false);
+    expect(pedidoTemRegistroDePagamento({ ...base, payment_status: "refunded" })).toBe(true);
+    expect(pedidoTemRegistroDePagamento({ ...base, mp_payment_id: "123" })).toBe(true);
+  });
+  test("pedido ativo com pagamento pago, estornado, contestado ou com id do Mercado Pago fica guardado", () => {
+    for (const payment_status of ["paid", "refunded", "charged_back", "desconhecido"]) {
+      expect(adminPodeExcluirPedido({ ...base, payment_status }).permitido).toBe(false);
+    }
+    expect(adminPodeExcluirPedido({ ...base, paid_at: "2026-12-14" }).permitido).toBe(false);
+    expect(adminPodeExcluirPedido({ ...base, mp_payment_id: "123" }).permitido).toBe(false);
+  });
+  test("exige resolver o cancelamento em análise e explica o motivo", () => {
+    const resultado = adminPodeExcluirPedido({ ...base, cancellation_status: "requested" });
+    expect(resultado.permitido).toBe(false);
+    expect(resultado.motivo).toContain("cancelamento em análise");
+  });
+  test("devolve estoque só quando ainda está reservado", () => {
+    expect(pedidoPrecisaDevolverEstoque({ customer_hidden: false, cancellation_status: "none" })).toBe(true);
+    expect(pedidoPrecisaDevolverEstoque({ customer_hidden: false, cancellation_status: "rejected" })).toBe(true);
+    expect(pedidoPrecisaDevolverEstoque({ customer_hidden: false, cancellation_status: "cancelled" })).toBe(false);
+    expect(pedidoPrecisaDevolverEstoque({ customer_hidden: true, cancellation_status: "none" })).toBe(false);
   });
 });
