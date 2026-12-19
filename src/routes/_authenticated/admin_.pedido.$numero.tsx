@@ -112,22 +112,31 @@ function Linha({ rotulo, children }: { rotulo: string; children: React.ReactNode
   );
 }
 
+function Miniatura({ imagem }: { imagem: string | null }) {
+  const [falhou, setFalhou] = useState(false);
+  if (!imagem || falhou) {
+    return (
+      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
+        <Package aria-hidden="true" className="h-6 w-6" />
+      </div>
+    );
+  }
+  return (
+    <img
+      src={imagem}
+      alt=""
+      onError={() => setFalhou(true)}
+      className="h-16 w-16 shrink-0 rounded-lg bg-secondary object-contain p-1"
+    />
+  );
+}
+
 function ItensDoPedido({ itens }: { itens: PedidoDetalhe["itens"] }) {
   return (
     <ul aria-label="Itens do pedido" className="divide-y divide-border">
       {itens.map((item, indice) => {
         const produto = item.codigo ? produtos.find((p) => p.codigo === item.codigo) : undefined;
-        const miniatura = produto?.imagem ? (
-          <img
-            src={produto.imagem}
-            alt=""
-            className="h-16 w-16 shrink-0 rounded-lg bg-secondary object-contain p-1"
-          />
-        ) : (
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
-            <Package aria-hidden="true" className="h-6 w-6" />
-          </div>
-        );
+        const miniatura = <Miniatura imagem={produto?.imagem ?? null} />;
         return (
           <li
             key={`${item.codigo}-${item.cor}-${item.tam}-${indice}`}
