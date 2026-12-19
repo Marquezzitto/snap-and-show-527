@@ -11,6 +11,54 @@ export function pedidoPodeSerExcluido(pedido: {
     !["requested", "cancelled"].includes(pedido.cancellation_status ?? "none");
 }
 
+/**
+ * Regra do administrador: só exclui pedido sem pagamento confirmado, estornado ou contestado.
+ * Pedido que teve pagamento fica guardado, mesmo cancelado, porque o estorno é feito à mão no Mercado Pago.
+ * Pedido cancelado sem pagamento pode ser excluído (o estoque já voltou no cancelamento).
+ */
+export function adminPodeExcluirPedido(pedido: {
+  payment_status: string;
+  paid_at: string | null;
+  mp_payment_id: string | null;
+  cancellation_status?: string;
+}): { permitido: true } | { permitido: false; motivo: string } {
+  if (pedidoTemRegistroDePagamento(pedido)) {
+    return {
+      permitido: false,
+      motivo:
+        "Pedidos com pagamento confirmado ficam guardados, mesmo cancelados, para você conferir o estorno feito no Mercado Pago.",
+    };
+  }
+  if (pedido.cancellation_status === "requested") {
+    return {
+      permitido: false,
+      motivo: "Há um cancelamento em análise. Aprove ou recuse a solicitação antes de excluir.",
+    };
+  }
+  return { permitido: true };
+}
+
+/** Indica se o pedido teve pagamento confirmado, estornado ou contestado. */
+export function pedidoTemRegistroDePagamento(pedido: {
+  payment_status: string;
+  paid_at: string | null;
+  mp_payment_id: string | null;
+}) {
+  return (
+    !["not_requested", "pending"].includes(pedido.payment_status) ||
+    pedido.paid_at !== null ||
+    pedido.mp_payment_id !== null
+  );
+}
+
+/** O estoque já voltou quando o pedido foi cancelado ou removido pelo cliente; nos demais ainda está reservado. */
+export function pedidoPrecisaDevolverEstoque(pedido: {
+  customer_hidden: boolean;
+  cancellation_status: string;
+}) {
+  return !pedido.customer_hidden && pedido.cancellation_status !== "cancelled";
+}
+
 const linhaSchema = z.object({
   codigo: z.string().min(1),
   cor: z.string().default(""),

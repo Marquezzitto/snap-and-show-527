@@ -1,9 +1,17 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowLeft, Copy, ExternalLink, MessageCircle, Package, Printer } from "lucide-react";
+import {
+  ArrowLeft,
+  Copy,
+  ExternalLink,
+  MessageCircle,
+  Package,
+  Printer,
+  Trash2,
+} from "lucide-react";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +28,7 @@ import { produtos } from "@/data/products";
 import { useIsAdmin } from "@/lib/estoque";
 import { brl } from "@/lib/pricing";
 import { ENDERECO_RETIRADA, SERVICO_RETIRADA } from "@/lib/entrega";
+import { adminPodeExcluirPedido, pedidoPrecisaDevolverEstoque } from "@/lib/pedido-acoes";
 import { rotulosCancelamento } from "@/lib/cancelamento";
 import { rotulosStatusPedido } from "@/lib/meus-pedidos";
 import {
@@ -31,6 +40,7 @@ import {
 import {
   atualizarAndamento,
   cancelarPedidoAdmin,
+  excluirPedidoAdmin,
   obterPedidoAdmin,
   resolverCancelamento,
 } from "@/lib/cancelamento.functions";
@@ -177,6 +187,9 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
   const atualizar = useServerFn(atualizarAndamento);
   const resolver = useServerFn(resolverCancelamento);
   const cancelar = useServerFn(cancelarPedidoAdmin);
+  const excluir = useServerFn(excluirPedidoAdmin);
+  const navigate = useNavigate();
+  const [excluindo, setExcluindo] = useState(false);
   const etapas = etapasParaEntrega(pedido.frete_servico);
   const [etapa, setEtapa] = useState<EtapaPedido>(
     etapas.find((item) => item === pedido.fulfillment_status) ?? "received",
@@ -218,7 +231,25 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
     onError: (error) => toast.error(error.message),
   });
 
-  const ocupado = andamento.isPending || decisaoMutacao.isPending;
+  const exclusaoMutacao = useMutation({
+    mutationFn: () => excluir({ data: { numero: pedido.numero } }),
+    onSuccess: async () => {
+      queryClient.removeQueries({ queryKey: ["admin-pedido", pedido.numero] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-pedidos"] }),
+        queryClient.invalidateQueries({ queryKey: ["meus-pedidos"] }),
+      ]);
+      toast.success(`Pedido ${pedido.numero} excluído.`);
+      await navigate({ to: "/pedidos" });
+    },
+    onError: (error) => {
+      setExcluindo(false);
+      toast.error(error.message);
+    },
+  });
+
+  const ocupado = andamento.isPending || decisaoMutacao.isPending || exclusaoMutacao.isPending;
+  const regraExclusao = adminPodeExcluirPedido(pedido);
   const editavel = podeEditarAndamento(pedido);
   const cancelado = pedido.cancellation_status === "cancelled";
   const retirada = pedido.frete_servico === SERVICO_RETIRADA;
@@ -534,8 +565,54 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
                 </Button>
               </div>
             )}
+
+          <div className="space-y-2 print:hidden">
+            <Button
+              variant="outline"
+              className="w-full border-destructive/50 text-destructive"
+              disabled={ocupado || !regraExclusao.permitido}
+              onClick={() => setExcluindo(true)}
+            >
+              <Trash2 aria-hidden="true" className="mr-1.5 h-4 w-4" /> Excluir pedido
+            </Button>
+            {!regraExclusao.permitido && (
+              <p className="text-xs text-muted-foreground">{regraExclusao.motivo}</p>
+            )}
+          </div>
         </div>
       </div>
+
+      <AlertDialog
+        open={excluindo}
+        onOpenChange={(aberto) => {
+          if (!aberto && !ocupado) setExcluindo(false);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir o pedido {pedido.numero}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              O pedido será apagado de forma definitiva, da sua lista e da lista do cliente. Não é
+              possível desfazer.
+              {pedidoPrecisaDevolverEstoque(pedido) && " Os itens voltam ao estoque."}
+              {pedido.payment_status === "pending" &&
+                " O pagamento ainda está pendente: se o cliente pagar um link antigo depois, o valor chegará ao Mercado Pago sem pedido correspondente."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={ocupado}>Voltar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={ocupado}
+              onClick={(event) => {
+                event.preventDefault();
+                exclusaoMutacao.mutate();
+              }}
+            >
+              {exclusaoMutacao.isPending ? "Excluindo..." : "Excluir definitivamente"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog
         open={decisao !== null}

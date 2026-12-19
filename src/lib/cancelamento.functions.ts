@@ -7,6 +7,7 @@ import { cancelamentoPodeSerSolicitado } from "./cancelamento";
 import { enviarEmailLoja, esc } from "./email.server";
 import { brl } from "./pricing";
 import { etapasPedido, itensPedidoSchema } from "./andamento";
+import { adminPodeExcluirPedido, pedidoPrecisaDevolverEstoque } from "./pedido-acoes";
 
 const numeroPedido = z.string().regex(/^MK-[A-Z0-9]{6}$/);
 const clienteSchema = z.object({
@@ -159,4 +160,64 @@ export const obterPedidoAdmin = createServerFn({ method: "GET" })
       cliente: clienteSchema.parse(pedido.cliente),
       itens: itensPedidoSchema.parse(pedido.itens),
     };
+  });
+
+export const excluirPedidoAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ numero: numeroPedido }).parse(data))
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context.userId, context.supabase);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    async function lerPedido() {
+      const { data: pedido, error } = await supabaseAdmin
+        .from("orders")
+        .select("user_id, payment_status, paid_at, mp_payment_id, cancellation_status, customer_hidden")
+        .eq("numero", data.numero)
+        .maybeSingle();
+      if (error) throw new Error("Não foi possível consultar o pedido.");
+      if (!pedido) throw new Error("Pedido não encontrado.");
+      return pedido;
+    }
+
+    let pedido = await lerPedido();
+
+    // Pagamento pendente: confere antes no Mercado Pago, para não apagar um pedido que já foi pago.
+    if (pedido.payment_status === "pending") {
+      try {
+        const { sincronizarPagamentoPedido } = await import("./pagamento.server");
+        await sincronizarPagamentoPedido(data.numero, pedido.user_id);
+      } catch {
+        throw new Error("Não foi possível conferir o pagamento no Mercado Pago. O pedido não foi excluído; tente novamente.");
+      }
+      pedido = await lerPedido();
+      if (!["pending", "not_requested"].includes(pedido.payment_status)) {
+        throw new Error("O pagamento deste pedido foi confirmado agora. Confira no Mercado Pago antes de excluir.");
+      }
+    }
+
+    const regra = adminPodeExcluirPedido(pedido);
+    if (!regra.permitido) throw new Error(regra.motivo);
+
+    // Estoque ainda reservado: devolve uma única vez pela mesma função do cancelamento.
+    if (pedidoPrecisaDevolverEstoque(pedido)) {
+      const { error } = await context.supabase.rpc("admin_cancel_order", {
+        _numero: data.numero,
+        _reason: "Pedido excluído pelo administrador",
+      });
+      if (error) throw new Error("Não foi possível devolver o estoque. O pedido não foi excluído.");
+    }
+
+    // As condições repetidas protegem contra um pagamento confirmado entre a conferência e a exclusão.
+    const exclusao = supabaseAdmin
+      .from("orders")
+      .delete()
+      .eq("numero", data.numero)
+      .is("paid_at", null)
+      .is("mp_payment_id", null)
+      .in("payment_status", ["not_requested", "pending"]);
+    const { data: apagados, error: erroExclusao } = await exclusao.select("numero");
+    if (erroExclusao) throw new Error("Não foi possível excluir o pedido. Atualize a lista e tente novamente.");
+    if (!apagados?.length) throw new Error("O pedido mudou durante a exclusão (possível pagamento). Atualize e confira.");
+    return { ok: true };
   });
