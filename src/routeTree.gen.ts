@@ -22,6 +22,7 @@ import { Route as AuthenticatedPedidosRouteImport } from './routes/_authenticate
 import { Route as ProdutoProductIdRouteImport } from './routes/produto.$productId'
 import { Route as AuthenticatedPedidoNumeroRouteImport } from './routes/_authenticated/pedido.$numero'
 import { Route as ApiPublicMercadopagoWebhookRouteImport } from './routes/api/public/mercadopago-webhook'
+import { Route as AuthenticatedAdminPedidoNumeroRouteImport } from './routes/_authenticated/admin_.pedido.$numero'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -89,6 +90,12 @@ const ApiPublicMercadopagoWebhookRoute =
     path: '/api/public/mercadopago-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AuthenticatedAdminPedidoNumeroRoute =
+  AuthenticatedAdminPedidoNumeroRouteImport.update({
+    id: '/admin_/pedido/$numero',
+    path: '/admin/pedido/$numero',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +110,7 @@ export interface FileRoutesByFullPath {
   '/produto/$productId': typeof ProdutoProductIdRoute
   '/pedido/$numero': typeof AuthenticatedPedidoNumeroRoute
   '/api/public/mercadopago-webhook': typeof ApiPublicMercadopagoWebhookRoute
+  '/admin/pedido/$numero': typeof AuthenticatedAdminPedidoNumeroRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -117,6 +125,7 @@ export interface FileRoutesByTo {
   '/produto/$productId': typeof ProdutoProductIdRoute
   '/pedido/$numero': typeof AuthenticatedPedidoNumeroRoute
   '/api/public/mercadopago-webhook': typeof ApiPublicMercadopagoWebhookRoute
+  '/admin/pedido/$numero': typeof AuthenticatedAdminPedidoNumeroRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -133,6 +142,7 @@ export interface FileRoutesById {
   '/produto/$productId': typeof ProdutoProductIdRoute
   '/_authenticated/pedido/$numero': typeof AuthenticatedPedidoNumeroRoute
   '/api/public/mercadopago-webhook': typeof ApiPublicMercadopagoWebhookRoute
+  '/_authenticated/admin_/pedido/$numero': typeof AuthenticatedAdminPedidoNumeroRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/produto/$productId'
     | '/pedido/$numero'
     | '/api/public/mercadopago-webhook'
+    | '/admin/pedido/$numero'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/produto/$productId'
     | '/pedido/$numero'
     | '/api/public/mercadopago-webhook'
+    | '/admin/pedido/$numero'
   id:
     | '__root__'
     | '/'
@@ -178,6 +190,7 @@ export interface FileRouteTypes {
     | '/produto/$productId'
     | '/_authenticated/pedido/$numero'
     | '/api/public/mercadopago-webhook'
+    | '/_authenticated/admin_/pedido/$numero'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -284,6 +297,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMercadopagoWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin_/pedido/$numero': {
+      id: '/_authenticated/admin_/pedido/$numero'
+      path: '/admin/pedido/$numero'
+      fullPath: '/admin/pedido/$numero'
+      preLoaderRoute: typeof AuthenticatedAdminPedidoNumeroRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -293,6 +313,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedContaRoute: typeof AuthenticatedContaRoute
   AuthenticatedPedidosRoute: typeof AuthenticatedPedidosRoute
   AuthenticatedPedidoNumeroRoute: typeof AuthenticatedPedidoNumeroRoute
+  AuthenticatedAdminPedidoNumeroRoute: typeof AuthenticatedAdminPedidoNumeroRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -301,6 +322,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedContaRoute: AuthenticatedContaRoute,
   AuthenticatedPedidosRoute: AuthenticatedPedidosRoute,
   AuthenticatedPedidoNumeroRoute: AuthenticatedPedidoNumeroRoute,
+  AuthenticatedAdminPedidoNumeroRoute: AuthenticatedAdminPedidoNumeroRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

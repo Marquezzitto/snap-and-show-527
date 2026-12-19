@@ -1,0 +1,634 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { ArrowLeft, Copy, ExternalLink, MessageCircle, Package, Printer } from "lucide-react";
+import { SiteHeader } from "@/components/site/SiteHeader";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { produtos } from "@/data/products";
+import { useIsAdmin } from "@/lib/estoque";
+import { brl } from "@/lib/pricing";
+import { ENDERECO_RETIRADA, SERVICO_RETIRADA } from "@/lib/entrega";
+import { rotulosCancelamento } from "@/lib/cancelamento";
+import { rotulosStatusPedido } from "@/lib/meus-pedidos";
+import {
+  etapasParaEntrega,
+  podeEditarAndamento,
+  rotuloAndamento,
+  type EtapaPedido,
+} from "@/lib/andamento";
+import {
+  atualizarAndamento,
+  cancelarPedidoAdmin,
+  obterPedidoAdmin,
+  resolverCancelamento,
+} from "@/lib/cancelamento.functions";
+
+export const Route = createFileRoute("/_authenticated/admin_/pedido/$numero")({
+  staticData: { sitemap: false },
+  head: () => ({
+    meta: [
+      { title: "Pedido — Administração — Marks Imports" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: PedidoAdmin,
+});
+
+type PedidoDetalhe = Awaited<ReturnType<typeof obterPedidoAdmin>>;
+
+const dataHora = (valor: string) =>
+  new Date(valor).toLocaleString("pt-BR", { dateStyle: "long", timeStyle: "short" });
+
+function classeStatus(status: string) {
+  if (status === "paid") return "bg-whatsapp/10 text-whatsapp";
+  if (status === "refunded" || status === "charged_back")
+    return "bg-destructive/10 text-destructive";
+  return "bg-accent/10 text-accent";
+}
+
+function linkWhatsApp(telefone: string, mensagem: string) {
+  const digitos = telefone.replace(/\D/g, "");
+  if (digitos.length < 10) return null;
+  const numero = digitos.startsWith("55") && digitos.length >= 12 ? digitos : `55${digitos}`;
+  return `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`;
+}
+
+async function copiar(texto: string, rotulo: string) {
+  try {
+    await navigator.clipboard.writeText(texto);
+    toast.success(`${rotulo} copiado.`);
+  } catch {
+    toast.error("Não foi possível copiar. Selecione o texto e copie manualmente.");
+  }
+}
+
+function motivoBloqueio(pedido: PedidoDetalhe) {
+  if (pedido.cancellation_status === "cancelled")
+    return "Este pedido foi cancelado. As etapas não podem mais ser alteradas.";
+  if (pedido.cancellation_status === "requested")
+    return "Há um cancelamento em análise. Aprove ou recuse a solicitação antes de alterar as etapas.";
+  if (pedido.customer_hidden)
+    return "O cliente removeu este pedido da lista dele. As etapas não podem ser alteradas.";
+  if (pedido.payment_status !== "paid")
+    return "As etapas ficam disponíveis depois que o pagamento é aprovado.";
+  return "As etapas não podem ser alteradas neste pedido.";
+}
+
+function Cartao({
+  titulo,
+  children,
+  className = "",
+}: {
+  titulo: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`rounded-2xl border border-border bg-card p-5 ${className}`}>
+      <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">{titulo}</h2>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+function Linha({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-3 py-1.5 text-sm">
+      <dt className="shrink-0 text-muted-foreground">{rotulo}</dt>
+      <dd className="min-w-0 break-words text-right font-medium text-foreground">{children}</dd>
+    </div>
+  );
+}
+
+function ItensDoPedido({ itens }: { itens: PedidoDetalhe["itens"] }) {
+  return (
+    <ul aria-label="Itens do pedido" className="divide-y divide-border">
+      {itens.map((item, indice) => {
+        const produto = item.codigo ? produtos.find((p) => p.codigo === item.codigo) : undefined;
+        const miniatura = produto?.imagem ? (
+          <img
+            src={produto.imagem}
+            alt=""
+            className="h-16 w-16 shrink-0 rounded-lg bg-secondary object-contain p-1"
+          />
+        ) : (
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
+            <Package aria-hidden="true" className="h-6 w-6" />
+          </div>
+        );
+        return (
+          <li
+            key={`${item.codigo}-${item.cor}-${item.tam}-${indice}`}
+            className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 py-4"
+          >
+            {miniatura}
+            <div className="min-w-0">
+              {produto ? (
+                <Link
+                  to="/produto/$productId"
+                  params={{ productId: produto.id }}
+                  className="break-words font-semibold text-foreground hover:text-accent hover:underline"
+                >
+                  {item.nome}
+                </Link>
+              ) : (
+                <p className="break-words font-semibold text-foreground">{item.nome}</p>
+              )}
+              <p className="mt-1 break-words text-xs text-muted-foreground">
+                {item.codigo && `Código ${item.codigo} · `}
+                {item.cor ? `Cor: ${item.cor}` : "Sem cor"}
+                {item.tam && ` · Tamanho: ${item.tam}`}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {item.qtd} × {brl(item.unit)}
+              </p>
+            </div>
+            <p className="text-right font-bold text-foreground">{brl(item.total)}</p>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
+  const queryClient = useQueryClient();
+  const atualizar = useServerFn(atualizarAndamento);
+  const resolver = useServerFn(resolverCancelamento);
+  const cancelar = useServerFn(cancelarPedidoAdmin);
+  const etapas = etapasParaEntrega(pedido.frete_servico);
+  const [etapa, setEtapa] = useState<EtapaPedido>(
+    etapas.find((item) => item === pedido.fulfillment_status) ?? "received",
+  );
+  const [observacao, setObservacao] = useState(pedido.fulfillment_note);
+  const [motivo, setMotivo] = useState("");
+  const [decisao, setDecisao] = useState<"approve" | "reject" | "cancel" | null>(null);
+
+  async function invalidar() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["admin-pedido", pedido.numero] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-pedidos"] }),
+      queryClient.invalidateQueries({ queryKey: ["meus-pedidos"] }),
+    ]);
+  }
+
+  const andamento = useMutation({
+    mutationFn: atualizar,
+    onSuccess: async () => {
+      await invalidar();
+      toast.success("Andamento atualizado para o cliente.");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  const decisaoMutacao = useMutation({
+    mutationFn: async (acao: "approve" | "reject" | "cancel") =>
+      acao === "cancel"
+        ? cancelar({ data: { numero: pedido.numero, motivo } })
+        : resolver({ data: { numero: pedido.numero, decisao: acao } }),
+    onSuccess: async ({ status }) => {
+      await invalidar();
+      toast.success(
+        status === "cancelled" ? "Pedido cancelado e estoque atualizado." : "Solicitação recusada.",
+      );
+      setDecisao(null);
+      setMotivo("");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  const ocupado = andamento.isPending || decisaoMutacao.isPending;
+  const editavel = podeEditarAndamento(pedido);
+  const cancelado = pedido.cancellation_status === "cancelled";
+  const retirada = pedido.frete_servico === SERVICO_RETIRADA;
+  const mudou =
+    etapa !== pedido.fulfillment_status || observacao.trim() !== pedido.fulfillment_note.trim();
+  const posicaoAtual = etapas.findIndex((item) => item === pedido.fulfillment_status);
+  const whatsapp = linkWhatsApp(
+    pedido.cliente.telefone,
+    `Olá, ${pedido.cliente.nome}! Aqui é da Marks Imports, sobre o seu pedido ${pedido.numero}.`,
+  );
+  const totalItens = pedido.itens.reduce((soma, item) => soma + item.qtd, 0);
+  const dadosEnvio = [
+    pedido.cliente.nome,
+    pedido.cliente.telefone,
+    retirada ? ENDERECO_RETIRADA : pedido.cliente.endereco,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return (
+    <>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <Link
+            to="/pedidos"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-accent print:hidden"
+          >
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Voltar para Meus pedidos
+          </Link>
+          <h1 className="mt-3 break-all text-3xl font-black text-foreground">
+            Pedido {pedido.numero}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Feito em {dataHora(pedido.created_at)} · {totalItens} item(ns)
+            {pedido.customer_hidden && " · removido pelo cliente"}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+            <span className={`rounded-full px-3 py-1 ${classeStatus(pedido.payment_status)}`}>
+              {rotulosStatusPedido[pedido.payment_status] ?? pedido.payment_status}
+            </span>
+            {pedido.payment_status === "paid" && !cancelado && (
+              <span className="rounded-full bg-accent/10 px-3 py-1 text-accent">
+                {rotuloAndamento(pedido.fulfillment_status)}
+              </span>
+            )}
+            {pedido.cancellation_status !== "none" && (
+              <span className="rounded-full bg-destructive/10 px-3 py-1 text-destructive">
+                {rotulosCancelamento[pedido.cancellation_status] ?? pedido.cancellation_status}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-3 sm:flex-col sm:items-end">
+          <p className="text-3xl font-black text-foreground">{brl(Number(pedido.total))}</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="print:hidden"
+            onClick={() => window.print()}
+          >
+            <Printer aria-hidden="true" className="mr-1.5 h-4 w-4" /> Imprimir
+          </Button>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="space-y-5">
+          <Cartao titulo="Itens do pedido">
+            <ItensDoPedido itens={pedido.itens} />
+            <dl className="mt-2 border-t border-border pt-3">
+              <Linha rotulo="Subtotal">{brl(Number(pedido.subtotal))}</Linha>
+              <Linha rotulo="Frete">
+                {pedido.frete === null ? "A calcular" : brl(Number(pedido.frete))}
+              </Linha>
+              <div className="flex items-center justify-between gap-3 border-t border-border pt-2 text-base font-black text-foreground">
+                <span>Total</span>
+                <span>{brl(Number(pedido.total))}</span>
+              </div>
+            </dl>
+          </Cartao>
+
+          <Cartao titulo="Andamento do pedido" className="print:hidden">
+            {cancelado ? (
+              <p className="text-sm text-muted-foreground">
+                Pedido cancelado. O andamento foi encerrado.
+              </p>
+            ) : (
+              <>
+                <ol aria-label="Etapas do pedido" className="flex flex-wrap gap-2">
+                  {etapas.map((item, indice) => {
+                    const selecionada = item === etapa;
+                    const concluida = pedido.payment_status === "paid" && indice < posicaoAtual;
+                    const atual = pedido.payment_status === "paid" && indice === posicaoAtual;
+                    return (
+                      <li key={item}>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={selecionada ? "default" : "outline"}
+                          aria-pressed={selecionada}
+                          disabled={!editavel || ocupado}
+                          onClick={() => setEtapa(item)}
+                          className={concluida && !selecionada ? "text-muted-foreground" : ""}
+                        >
+                          {indice + 1}. {rotuloAndamento(item)}
+                          {atual && (
+                            <span className="ml-1.5 text-[10px] font-bold uppercase opacity-80">
+                              atual
+                            </span>
+                          )}
+                        </Button>
+                      </li>
+                    );
+                  })}
+                </ol>
+
+                {editavel ? (
+                  <form
+                    className="mt-4 grid gap-3"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      andamento.mutate({
+                        data: { numero: pedido.numero, status: etapa, observacao },
+                      });
+                    }}
+                  >
+                    <label
+                      htmlFor="observacao-pedido"
+                      className="text-sm font-semibold text-foreground"
+                    >
+                      Observação para o cliente{" "}
+                      <span className="font-normal text-muted-foreground">
+                        (aparece em Meus pedidos)
+                      </span>
+                    </label>
+                    <textarea
+                      id="observacao-pedido"
+                      rows={3}
+                      maxLength={1000}
+                      value={observacao}
+                      onChange={(event) => setObservacao(event.target.value)}
+                      placeholder="Ex.: código de rastreio, previsão de entrega ou horário de retirada."
+                      className="w-full rounded-xl border border-border bg-background p-3 text-sm text-foreground outline-none focus:border-accent"
+                    />
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button type="submit" disabled={ocupado || !mudou}>
+                        {andamento.isPending ? "Salvando..." : "Salvar andamento"}
+                      </Button>
+                      {!mudou && (
+                        <span className="text-xs text-muted-foreground">
+                          Nenhuma alteração para salvar.
+                        </span>
+                      )}
+                    </div>
+                  </form>
+                ) : (
+                  <p className="mt-4 text-sm text-muted-foreground">{motivoBloqueio(pedido)}</p>
+                )}
+              </>
+            )}
+          </Cartao>
+
+          {pedido.cancellation_status !== "none" && (
+            <Cartao titulo="Cancelamento">
+              <p className="text-sm font-semibold text-foreground">
+                {rotulosCancelamento[pedido.cancellation_status] ?? pedido.cancellation_status}
+              </p>
+              {pedido.cancellation_requested_at && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Solicitado em {dataHora(pedido.cancellation_requested_at)}
+                </p>
+              )}
+              {pedido.cancellation_reason && (
+                <>
+                  <p className="mt-3 text-xs font-semibold text-muted-foreground">Motivo</p>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground">
+                    {pedido.cancellation_reason}
+                  </p>
+                </>
+              )}
+              {pedido.cancellation_decided_at && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Decidido em {dataHora(pedido.cancellation_decided_at)}
+                  {pedido.cancellation_stock_restored_at && " · estoque devolvido"}
+                </p>
+              )}
+              {pedido.cancellation_status === "requested" && (
+                <div className="mt-4 flex flex-wrap gap-2 print:hidden">
+                  <Button
+                    variant="destructive"
+                    disabled={ocupado}
+                    onClick={() => setDecisao("approve")}
+                  >
+                    Aprovar cancelamento
+                  </Button>
+                  <Button variant="outline" disabled={ocupado} onClick={() => setDecisao("reject")}>
+                    Recusar solicitação
+                  </Button>
+                </div>
+              )}
+            </Cartao>
+          )}
+        </div>
+
+        <div className="space-y-5">
+          <Cartao titulo="Cliente">
+            <p className="break-words text-base font-bold text-foreground">{pedido.cliente.nome}</p>
+            {pedido.cliente.email && (
+              <p className="mt-1 break-all text-sm">
+                <a href={`mailto:${pedido.cliente.email}`} className="text-accent hover:underline">
+                  {pedido.cliente.email}
+                </a>
+              </p>
+            )}
+            {pedido.cliente.telefone && (
+              <p className="mt-1 text-sm text-foreground">{pedido.cliente.telefone}</p>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2 print:hidden">
+              {whatsapp && (
+                <Button
+                  asChild
+                  size="sm"
+                  className="bg-whatsapp text-whatsapp-foreground hover:bg-whatsapp/90"
+                >
+                  <a href={whatsapp} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle aria-hidden="true" className="mr-1.5 h-4 w-4" /> Chamar no
+                    WhatsApp
+                  </a>
+                </Button>
+              )}
+              {pedido.cliente.telefone && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void copiar(pedido.cliente.telefone, "Telefone")}
+                >
+                  <Copy aria-hidden="true" className="mr-1.5 h-4 w-4" /> Copiar telefone
+                </Button>
+              )}
+            </div>
+          </Cartao>
+
+          <Cartao titulo={retirada ? "Retirada" : "Entrega"}>
+            <p className="text-sm font-semibold text-foreground">
+              {pedido.frete_servico ?? "Entrega a combinar"}
+            </p>
+            <p className="mt-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">
+              {retirada ? ENDERECO_RETIRADA : pedido.cliente.endereco || "Endereço não informado"}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2 print:hidden">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void copiar(dadosEnvio, "Dados de envio")}
+              >
+                <Copy aria-hidden="true" className="mr-1.5 h-4 w-4" /> Copiar dados de envio
+              </Button>
+              {!retirada && pedido.cliente.endereco && (
+                <Button asChild size="sm" variant="outline">
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pedido.cliente.endereco)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <ExternalLink aria-hidden="true" className="mr-1.5 h-4 w-4" /> Ver no mapa
+                  </a>
+                </Button>
+              )}
+            </div>
+          </Cartao>
+
+          <Cartao titulo="Pagamento">
+            <dl>
+              <Linha rotulo="Situação">
+                {rotulosStatusPedido[pedido.payment_status] ?? pedido.payment_status}
+              </Linha>
+              <Linha rotulo="Pago em">{pedido.paid_at ? dataHora(pedido.paid_at) : "—"}</Linha>
+              <Linha rotulo="ID Mercado Pago">
+                {pedido.mp_payment_id ? (
+                  <button
+                    type="button"
+                    className="break-all text-accent hover:underline print:no-underline"
+                    onClick={() => void copiar(pedido.mp_payment_id ?? "", "ID do pagamento")}
+                  >
+                    {pedido.mp_payment_id}
+                  </button>
+                ) : (
+                  "—"
+                )}
+              </Linha>
+              <Linha rotulo="E-mail à loja">
+                {pedido.email_enviado ? "Enviado" : "Não enviado"}
+              </Linha>
+            </dl>
+          </Cartao>
+
+          {!pedido.customer_hidden &&
+            !["requested", "cancelled"].includes(pedido.cancellation_status) && (
+              <div className="print:hidden">
+                <Button
+                  variant="outline"
+                  className="w-full text-destructive"
+                  disabled={ocupado}
+                  onClick={() => {
+                    setMotivo("");
+                    setDecisao("cancel");
+                  }}
+                >
+                  Cancelar pedido
+                </Button>
+              </div>
+            )}
+        </div>
+      </div>
+
+      <AlertDialog
+        open={decisao !== null}
+        onOpenChange={(aberto) => {
+          if (!aberto && !ocupado) setDecisao(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {decisao === "reject" ? "Recusar solicitação" : "Cancelar pedido"} {pedido.numero}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {decisao === "reject"
+                ? "O pedido continuará ativo. O cliente verá que a solicitação foi recusada."
+                : "O pedido será cancelado e o estoque retornará uma única vez. O pagamento NÃO é estornado automaticamente; se estiver pago, devolva o valor separadamente no Mercado Pago."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {decisao === "cancel" && (
+            <>
+              <label htmlFor="motivo-admin" className="text-sm font-semibold">
+                Motivo do cancelamento
+              </label>
+              <textarea
+                id="motivo-admin"
+                rows={3}
+                maxLength={1000}
+                className="w-full rounded-xl border border-border bg-background p-3 text-sm"
+                value={motivo}
+                onChange={(event) => setMotivo(event.target.value)}
+              />
+            </>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={ocupado}>Voltar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={ocupado || !decisao || (decisao === "cancel" && motivo.trim().length < 5)}
+              onClick={(event) => {
+                event.preventDefault();
+                if (decisao) decisaoMutacao.mutate(decisao);
+              }}
+            >
+              {decisaoMutacao.isPending
+                ? "Salvando..."
+                : decisao === "reject"
+                  ? "Confirmar recusa"
+                  : "Confirmar cancelamento"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+function PedidoAdmin() {
+  const { numero } = Route.useParams();
+  const { isAdmin, checking } = useIsAdmin();
+  const obter = useServerFn(obterPedidoAdmin);
+  const consulta = useQuery({
+    queryKey: ["admin-pedido", numero],
+    queryFn: () => obter({ data: { numero } }),
+    enabled: isAdmin,
+  });
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <SiteHeader />
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        {checking ? (
+          <p className="py-12 text-center text-muted-foreground">Carregando...</p>
+        ) : !isAdmin ? (
+          <div className="mx-auto max-w-md py-10 text-center">
+            <h1 className="text-xl font-bold">Acesso restrito</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Entre com a conta administradora para ver os pedidos dos clientes.
+            </p>
+            <Link to="/" className="mt-4 inline-block text-accent">
+              Voltar à loja
+            </Link>
+          </div>
+        ) : consulta.isLoading ? (
+          <p className="py-12 text-center text-muted-foreground">Carregando pedido...</p>
+        ) : consulta.isError || !consulta.data ? (
+          <div className="mx-auto max-w-md py-10 text-center">
+            <h1 className="text-xl font-bold">Não foi possível abrir o pedido {numero}</h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {consulta.error?.message ?? "Pedido não encontrado."}
+            </p>
+            <div className="mt-5 flex justify-center gap-3">
+              <Button variant="outline" onClick={() => void consulta.refetch()}>
+                Tentar novamente
+              </Button>
+              <Button asChild>
+                <Link to="/pedidos">Voltar para Meus pedidos</Link>
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <DetalhePedido key={consulta.data.numero} pedido={consulta.data} />
+        )}
+      </main>
+    </div>
+  );
+}
