@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Gift, Heart, Search, ShoppingBag } from "lucide-react";
+import { Heart, Search, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
-import { produtos, type Produto } from "@/data/products";
+import { type Produto } from "@/data/products";
 import { getProductPhotos } from "@/data/productPhotos";
 import { brl, PARCELAS } from "@/lib/pricing";
 import { useCart } from "@/lib/cart";
@@ -15,15 +15,18 @@ import { useCatalog } from "@/lib/catalog";
 import { CatalogImage } from "@/components/site/CatalogImage";
 import { useFavorites } from "@/lib/favorites";
 import { HomepageCarousel } from "@/components/site/HomepageCarousel";
-import christmasImage from "@/assets/seasonal/natal.png.asset.json";
-import { MATERIAL_BRINDE, COMPATIBILIDADE_BRINDE } from "@/lib/promo";
+import { buscarProdutos, ordenarProdutos } from "@/lib/vitrine";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
+  validateSearch: (search: Record<string, unknown>): { q?: string; ordem?: string } => ({
+    ...(typeof search["q"] === "string" && search["q"] ? { q: search["q"] } : {}),
+    ...(typeof search["ordem"] === "string" && search["ordem"] ? { ordem: search["ordem"] } : {}),
+  }),
   head: () => ({
     meta: [
-      { title: "Natal Marks Imports — Smartwatches e Presentes" },
-      { name: "description", content: "Presentes de Natal na Marks Imports: smartwatches, fones, pulseiras e acessórios. Confira fotos, cores e preços atuais da loja." },
+      { title: "Marks Imports — Smartwatches e Acessórios" },
+      { name: "description", content: "Smartwatches, fones, pulseiras e acessórios na Marks Imports. Busque modelos, compare preços e confira as opções da loja." },
       { property: "og:title", content: "Marks Imports — Vitrine Oficial" },
       { property: "og:description", content: "Smartwatches, fones e acessórios premium com pronta entrega." },
       { property: "og:type", content: "website" },
@@ -201,16 +204,16 @@ function ProdutoCard({ p, estoque }: { p: Produto; estoque: Record<string, numbe
 }
 
 function Vitrine() {
-  const [busca, setBusca] = useState("");
+  const { q = "", ordem = "" } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const busca = q.trim();
+  const pesquisando = Boolean(busca);
   const { products } = useCatalog();
   const { estoque } = useEstoque();
 
-  const lista = useMemo(() => {
-    return products.filter((p) => {
-      if (busca && !`${p.nome} ${p.desc} ${p.categoria} ${p.codigo ?? ""}`.toLowerCase().includes(busca.toLowerCase())) return false;
-      return true;
-    });
-  }, [busca, products]);
+  const resultado = useMemo(() => buscarProdutos(products, busca), [products, busca]);
+  const lista = useMemo(() => ordenarProdutos(resultado.diretos, ordem), [resultado.diretos, ordem]);
+  const semelhantes = useMemo(() => ordenarProdutos(resultado.semelhantes, ordem), [resultado.semelhantes, ordem]);
 
   const cats = useMemo(
     () => Array.from(new Set(products.map((p) => p.categoria))),
@@ -221,21 +224,8 @@ function Vitrine() {
     <div className="min-h-screen bg-background pb-16 text-foreground md:pb-0">
       <SiteHeader />
 
-      <section className="relative isolate overflow-hidden border-b border-border bg-seasonal text-seasonal-foreground">
-        <img src={christmasImage.url} alt="Presentes de Natal com laços e ramos de pinheiro" fetchPriority="high" className="christmas-hero-image absolute inset-0 -z-10 h-full w-full object-cover" />
-        <div className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
-          <div className="max-w-xl">
-            <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase text-seasonal-gold"><Gift className="h-4 w-4" /> Natal 2026</p>
-            <h1 className="text-3xl font-black sm:text-5xl">Marks Imports</h1>
-            <p className="mt-3 text-xl font-semibold sm:text-2xl">Um presente. Muitas possibilidades.</p>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-seasonal-foreground">Smartwatches, fones e acessórios para surpreender neste Natal.</p>
-            <p className="mt-4 inline-flex items-center gap-2 rounded-lg border border-seasonal-gold/60 bg-background/70 px-4 py-2 text-sm font-semibold text-seasonal-gold"><Gift className="h-4 w-4 shrink-0" />Compre 2 relógios e ganhe 2 pulseiras de {MATERIAL_BRINDE}</p>
-            <p className="mt-2 max-w-sm text-xs leading-relaxed text-seasonal-foreground">Relógios iguais ou diferentes. Brindes compatíveis com os {COMPATIBILIDADE_BRINDE}.</p>
-            <br />
-            <Button asChild className="mt-6 gap-2"><a href="#produtos"><Gift className="h-4 w-4" />Escolher meu presente</a></Button>
-          </div>
-        </div>
-      </section>
+      <h1 className="sr-only">Marks Imports — Smartwatches e acessórios</h1>
+      {!pesquisando && <HomepageCarousel />}
 
       <div className="border-b border-border bg-background px-4 py-4">
           <div className="mx-auto flex max-w-xl items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5">
@@ -244,17 +234,29 @@ function Vitrine() {
               type="text"
               placeholder="Buscar por nome, modelo ou código..."
               aria-label="Buscar produtos"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
+              value={q}
+              onChange={(e) => { const value = e.target.value; void navigate({ search: (prev) => ({ ...prev, q: value }), replace: true, resetScroll: false }); }}
               className="w-full bg-transparent text-sm text-foreground outline-none"
             />
           </div>
       </div>
 
-      <HomepageCarousel />
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pt-5">
+        <p className="text-sm text-muted-foreground">{pesquisando ? `Resultados para “${busca}”` : "Explore nossos produtos"}</p>
+        <label className="flex items-center gap-2 text-sm font-medium">Ordenar por
+          <select aria-label="Ordenar produtos" value={ordem} onChange={(e) => { const value = e.target.value; void navigate({ search: (prev) => ({ ...prev, ordem: value }), replace: true, resetScroll: false }); }} className="min-w-0 rounded-lg border border-border bg-card px-3 py-2 text-foreground">
+            <option value="">Relevância</option>
+            <option value="menor-preco">Menor preço</option>
+            <option value="maior-preco">Maior preço</option>
+            <option value="nome-az">Nome: A a Z</option>
+            <option value="nome-za">Nome: Z a A</option>
+          </select>
+        </label>
+        {pesquisando && <Button variant="outline" onClick={() => void navigate({ search: (prev) => ({ ...prev, q: "" }), replace: true, resetScroll: false })}>Limpar busca</Button>}
+      </div>
 
       <main id="produtos" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-8">
-        <nav aria-label="Categorias" className="mb-8 flex gap-2 overflow-x-auto border-b border-border pb-4">
+        {!pesquisando && !ordem && <nav aria-label="Categorias" className="mb-8 flex gap-2 overflow-x-auto border-b border-border pb-4">
           {cats.map((c) => (
             <a
               key={c}
@@ -264,11 +266,13 @@ function Vitrine() {
               {c}
             </a>
           ))}
-        </nav>
+        </nav>}
 
         <p className="mb-4 text-xs text-muted-foreground">Exibindo {lista.length} produtos</p>
 
-        {cats.map((c) => {
+        {pesquisando || ordem ? <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {lista.map((p) => <ProdutoCard key={p.id} p={p} estoque={estoque} />)}
+        </div> : cats.map((c) => {
           const itens = lista.filter((p) => p.categoria === c);
           if (!itens.length) return null;
           return <section key={c} id={c.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-")} className="scroll-mt-28 border-t border-border py-9 first:border-0 first:pt-0">
@@ -281,6 +285,12 @@ function Vitrine() {
             </div>
           </section>;
         })}
+        {pesquisando && semelhantes.length > 0 && <section aria-label="Produtos semelhantes" className="mt-10 border-t border-border pt-8">
+          <h2 className="mb-5 text-2xl font-bold">Produtos semelhantes</h2>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {semelhantes.map((p) => <ProdutoCard key={p.id} p={p} estoque={estoque} />)}
+          </div>
+        </section>}
         {lista.length === 0 && <p className="py-10 text-center text-muted-foreground">Nenhum produto encontrado.</p>}
       </main>
 

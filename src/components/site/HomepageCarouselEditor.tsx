@@ -54,10 +54,10 @@ export function HomepageCarouselEditor() {
           <option value="">Selecione um produto</option>{products.map((p) => <option key={p.id} value={p.id}>{p.nome} — {p.codigo}</option>)}
         </select>
       </label>
-      <Button disabled={!productId || busy || loading || error} variant="outline" onClick={() => void persist([...slides, { id: crypto.randomUUID(), productId, imagePath: "" }])}>Usar foto do produto</Button>
-      <Button disabled={!productId || busy || loading || error} onClick={() => fileRef.current?.click()}><ImagePlus className="h-4 w-4" />Adicionar imagem</Button>
+      <Button disabled={!productId || busy || loading || error || slides.length >= 5} variant="outline" onClick={() => void persist([...slides, { id: crypto.randomUUID(), productId, imagePath: "" }])}>Usar foto do produto</Button>
+      <Button disabled={!productId || busy || loading || error || slides.length >= 5} onClick={() => fileRef.current?.click()}><ImagePlus className="h-4 w-4" />Adicionar imagem</Button>
     </div>
-    <p className="mt-2 text-xs text-muted-foreground">JPG, PNG ou WebP · até 5 MB · recomendado: 1500 × 500 px</p>
+    <p className="mt-2 text-xs text-muted-foreground">5 fotos · use “Trocar imagem” para personalizar cada foto · espaços vazios usam fotos do catálogo. JPG, PNG ou WebP · até 5 MB · recomendado: 1500 × 500 px</p>
     <input ref={fileRef} aria-label="Enviar imagem do carrossel" type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
     <input ref={replaceRef} aria-label="Substituir imagem do carrossel" type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { void upload(e.target.files?.[0], target.current); e.target.value = ""; }} />
     {loading ? <p className="mt-4 text-sm text-muted-foreground">Carregando carrossel...</p> : error ? <div role="alert" className="mt-4 text-sm text-destructive">Não foi possível carregar o carrossel.<Button variant="outline" onClick={() => void retry()}>Tentar novamente</Button></div> :

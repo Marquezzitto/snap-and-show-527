@@ -85,11 +85,20 @@ export type Database = {
       }
       orders: {
         Row: {
+          cancellation_decided_at: string | null
+          cancellation_decided_by: string | null
+          cancellation_reason: string | null
+          cancellation_requested_at: string | null
+          cancellation_status: string
+          cancellation_stock_restored_at: string | null
           cliente: NonNullable<Json>
           created_at: string
+          customer_hidden: boolean
           email_enviado: boolean
           frete: number | null
           frete_servico: string | null
+          fulfillment_note: string
+          fulfillment_status: string
           id: string
           itens: NonNullable<Json>
           mp_payment_id: string | null
@@ -103,11 +112,20 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cancellation_decided_at?: string | null
+          cancellation_decided_by?: string | null
+          cancellation_reason?: string | null
+          cancellation_requested_at?: string | null
+          cancellation_status?: string
+          cancellation_stock_restored_at?: string | null
           cliente: NonNullable<Json>
           created_at?: string
+          customer_hidden?: boolean
           email_enviado?: boolean
           frete?: number | null
           frete_servico?: string | null
+          fulfillment_note?: string
+          fulfillment_status?: string
           id?: string
           itens: NonNullable<Json>
           mp_payment_id?: string | null
@@ -120,11 +138,20 @@ export type Database = {
           user_id: string
         }
         Update: {
+          cancellation_decided_at?: string | null
+          cancellation_decided_by?: string | null
+          cancellation_reason?: string | null
+          cancellation_requested_at?: string | null
+          cancellation_status?: string
+          cancellation_stock_restored_at?: string | null
           cliente?: NonNullable<Json>
           created_at?: string
+          customer_hidden?: boolean
           email_enviado?: boolean
           frete?: number | null
           frete_servico?: string | null
+          fulfillment_note?: string
+          fulfillment_status?: string
           id?: string
           itens?: NonNullable<Json>
           mp_payment_id?: string | null
@@ -270,6 +297,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_cancel_order: {
+        Args: { _numero: string; _reason: string }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -281,12 +312,32 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      hide_unpaid_order: { Args: { _numero: string }; Returns: boolean }
+      order_stock_quantities: {
+        Args: { _itens: Json; _keys: string[] }
+        Returns: {
+          codigo: string
+          quantidade: number
+        }[]
+      }
       public_stock: {
         Args: Record<PropertyKey, never>
         Returns: {
           codigo: string
           quantidade: number
         }[]
+      }
+      request_order_cancellation: {
+        Args: { _motivo: string; _numero: string }
+        Returns: boolean
+      }
+      resolve_order_cancellation: {
+        Args: { _decisao: string; _numero: string }
+        Returns: string
+      }
+      update_order_fulfillment: {
+        Args: { _note?: string; _numero: string; _status: string }
+        Returns: boolean
       }
     }
     Enums: {

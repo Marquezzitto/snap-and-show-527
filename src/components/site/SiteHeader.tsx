@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Gift, ShoppingBag, User, Truck } from "lucide-react";
+import { Gift, Package, ShoppingBag, User, Truck } from "lucide-react";
 import { useCart, FRETE_GRATIS_MIN } from "@/lib/cart";
 import { useAuth } from "@/hooks/use-auth";
 import { brl } from "@/lib/pricing";
@@ -26,7 +26,7 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
               <p className="text-[10px] uppercase tracking-widest text-accent">Presentes de Natal</p>
             </div>
           </Link>
-          <nav className="flex items-center gap-1 text-sm">
+          <nav className="flex max-w-full flex-wrap items-center gap-1 text-sm">
             <Link to="/" className="rounded-lg px-3 py-2 text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }} activeOptions={{ exact: true }}>
               Produtos
             </Link>
@@ -36,6 +36,12 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
             {isAdmin && (
               <Link to="/admin" className="rounded-lg px-3 py-2 font-semibold text-accent hover:text-foreground">
                 Estoque
+              </Link>
+            )}
+            {user && (
+              <Link to="/pedidos" aria-label="Meus pedidos" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }}>
+                <Package className="h-4 w-4" />
+                <span className="hidden lg:inline">Meus pedidos</span>
               </Link>
             )}
             <Link to={user ? "/conta" : "/auth"} className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-muted-foreground hover:text-foreground">
