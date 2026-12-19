@@ -451,6 +451,42 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
                   </Button>
                 </div>
               )}
+              {pedido.cancellation_status === "cancelled" &&
+                pedido.payment_status === "paid" &&
+                pedido.mp_payment_id && (
+                  <div className="mt-4 rounded-md border border-border bg-muted/40 p-3 print:hidden">
+                    <p className="text-sm font-semibold text-foreground">
+                      Estorno pendente no Mercado Pago
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      O cancelamento não devolve o dinheiro sozinho. Copie o ID do pagamento, abra o
+                      Mercado Pago, procure a venda em Atividade e use &quot;Devolver
+                      dinheiro&quot;.
+                    </p>
+                    <p className="mt-2 break-all text-xs text-foreground">
+                      ID do pagamento: <strong>{pedido.mp_payment_id}</strong> ·{" "}
+                      {brl(Number(pedido.total))}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => void copiar(pedido.mp_payment_id ?? "", "ID do pagamento")}
+                      >
+                        <Copy aria-hidden="true" className="mr-1.5 h-4 w-4" /> Copiar ID
+                      </Button>
+                      <Button asChild>
+                        <a
+                          href="https://www.mercadopago.com.br/activities"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <ExternalLink aria-hidden="true" className="mr-1.5 h-4 w-4" /> Estornar no
+                          Mercado Pago
+                        </a>
+                      </Button>
+                    </div>
+                  </div>
+                )}
             </Cartao>
           )}
         </div>
