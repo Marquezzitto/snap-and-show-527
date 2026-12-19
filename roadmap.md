@@ -7,6 +7,11 @@
 
 # Entregas desta atualização
 
+## Instagram e publicação
+- [x] Orientar a publicação das alterações feitas com Claude pelo editor: Publicar → Publicar alterações.
+- [ ] Adicionar acesso ao Instagram e compra pelo Direct com o link do produto.
+- [ ] Conectar a conta do Instagram para publicações — aguarda autorização da proprietária.
+
 ## Cancelamento de pedidos
 - [x] Permitir que o cliente solicite cancelamento sem cancelar diretamente, com aviso por e-mail à loja e bloqueio de novo pagamento durante a análise. Fluxo e envio de e-mail verificados com pedido temporário.
 - [x] Listar todos os pedidos no acesso administrativo, com aprovação ou recusa da solicitação e devolução única do estoque ao cancelar. Aprovação elevou o estoque de teste de 5 para 7; recusa preservou o estoque e o pagamento.
