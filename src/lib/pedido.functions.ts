@@ -6,6 +6,8 @@ import { brl } from "@/lib/pricing";
 import { cotarFrete } from "./frete.server";
 import { enviarEmailLoja, esc } from "./email.server";
 
+import { cadastroParaPedidoCompleto, resolverFretePedido, ENDERECO_RETIRADA, ORIENTACAO_RETIRADA } from "./entrega";
+
 const FRETE_GRATIS_MIN = 420;
 
 const tamanhoOpcional = z.preprocess(
@@ -103,6 +105,7 @@ export const criarPedido = createServerFn({ method: "POST" })
       .object({
         itens: itensSchema,
         freteId: z.string().max(20).nullable(),
+        modalidade: z.enum(["entrega", "retirada"]).default("entrega"),
       })
       .parse(d),
   )
@@ -117,19 +120,8 @@ export const criarPedido = createServerFn({ method: "POST" })
       throw new Error("Cadastro não encontrado");
     }
 
-    const obrig = [
-      perfil.nome,
-      perfil.email,
-      perfil.telefone,
-      perfil.cep,
-      perfil.rua,
-      perfil.numero,
-      perfil.cidade,
-      perfil.estado,
-    ];
-
-    if (obrig.some((v) => !v?.trim())) {
-      throw new Error("Complete seu cadastro antes de finalizar");
+    if (!cadastroParaPedidoCompleto(perfil, data.modalidade)) {
+      throw new Error(data.modalidade === "retirada" ? "Preencha nome, e-mail e telefone antes de finalizar" : "Complete seu cadastro antes de finalizar");
     }
 
     const { linhas, subtotal, qtd } = await calcular(data.itens);
@@ -176,19 +168,10 @@ export const criarPedido = createServerFn({ method: "POST" })
       }
     }
 
-    let frete: number | null = 0;
-    let freteServico: string | null = "Grátis (acima de R$ 420)";
-
-    if (subtotal < FRETE_GRATIS_MIN) {
-      const opcoes = await cotarFrete(perfil.cep, qtd, subtotal);
-      const escolhida =
-        opcoes?.find((o) => o.id === data.freteId) ?? null;
-
-      frete = escolhida ? escolhida.preco : null;
-      freteServico = escolhida
-        ? `${escolhida.nome} (${escolhida.prazo} dias úteis)`
-        : "A calcular";
-    }
+    const { frete, servico: freteServico } = await resolverFretePedido(
+      data.modalidade, subtotal, data.freteId,
+      () => cotarFrete(perfil.cep, qtd, subtotal),
+    );
 
     const total = subtotal + (frete ?? 0);
 
@@ -200,7 +183,7 @@ export const criarPedido = createServerFn({ method: "POST" })
       nome: perfil.nome,
       email: perfil.email,
       telefone: perfil.telefone,
-      endereco: `${perfil.rua}, ${perfil.numero}${
+      endereco: data.modalidade === "retirada" ? `${ENDERECO_RETIRADA}. ${ORIENTACAO_RETIRADA}` : `${perfil.rua}, ${perfil.numero}${
         perfil.complemento ? " - " + perfil.complemento : ""
       }, ${perfil.bairro}, ${perfil.cidade}/${perfil.estado} - CEP ${
         perfil.cep
@@ -260,7 +243,7 @@ export const criarPedido = createServerFn({ method: "POST" })
         <b>Cliente:</b> ${esc(cliente.nome)}<br>
         <b>E-mail:</b> ${esc(cliente.email)}<br>
         <b>Telefone:</b> ${esc(cliente.telefone)}<br>
-        <b>Endereço:</b> ${esc(cliente.endereco)}
+        <b>${data.modalidade === "retirada" ? "Local de retirada" : "Endereço"}:</b> ${esc(cliente.endereco)}
       </p>
 
       <table

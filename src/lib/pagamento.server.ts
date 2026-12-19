@@ -12,7 +12,7 @@ import {
 import { brl } from "./pricing";
 
 const PEDIDO_CAMPOS =
-  "id, numero, user_id, cliente, itens, subtotal, frete, frete_servico, total, payment_status, mp_preference_id, mp_payment_id, paid_at";
+  "id, numero, user_id, cliente, itens, subtotal, frete, frete_servico, total, payment_status, mp_preference_id, mp_payment_id, paid_at, cancellation_status";
 
 const linhaSchema = z.object({
   nome: z.string(),
@@ -78,6 +78,11 @@ export async function iniciarPagamentoMercadoPago({
 
   if (error) throw new Error("Não foi possível consultar o pedido");
   if (!pedido) throw new Error("Pedido não encontrado");
+  if (["requested", "cancelled"].includes(pedido.cancellation_status)) {
+    throw new Error(pedido.cancellation_status === "cancelled"
+      ? "Este pedido está cancelado"
+      : "O pagamento está pausado enquanto o cancelamento é analisado");
+  }
   if (pedido.payment_status === "paid") throw new Error("Este pedido já está pago");
   if (!["not_requested", "pending"].includes(pedido.payment_status)) {
     throw new Error("Este pedido não está disponível para pagamento");

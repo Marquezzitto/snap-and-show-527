@@ -10,6 +10,7 @@ const notificacaoSchema = z.object({
 });
 
 export const Route = createFileRoute("/api/public/mercadopago-webhook")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async () => Response.json({ ok: true }),

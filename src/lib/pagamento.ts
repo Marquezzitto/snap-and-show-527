@@ -6,6 +6,16 @@ const ORIGENS_PERMITIDAS = new Set([
 
 export const ORIGEM_PUBLICA = "https://marksimports.com.br";
 
+export function pagamentoPodeSerIniciado(
+  status: string,
+  frete: number | null,
+): boolean {
+  return (
+    (status === "not_requested" || status === "pending") &&
+    frete !== null
+  );
+}
+
 /** Só usa como retorno uma origem HTTPS pertencente à loja. */
 export function origemRetornoSegura(origem: string): string {
   try {

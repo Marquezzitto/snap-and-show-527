@@ -1,5 +1,22 @@
 import { describe, expect, test } from "bun:test";
-import { origemRetornoSegura, valorPagamentoConfere } from "./pagamento";
+import {
+  origemRetornoSegura,
+  pagamentoPodeSerIniciado,
+  valorPagamentoConfere,
+} from "./pagamento";
+
+describe("disponibilidade do checkout", () => {
+  test("permite iniciar ou continuar o pagamento depois de definir o frete", () => {
+    expect(pagamentoPodeSerIniciado("not_requested", 0)).toBe(true);
+    expect(pagamentoPodeSerIniciado("pending", 18.5)).toBe(true);
+  });
+
+  test("exige frete definido e bloqueia pedidos já pagos ou encerrados", () => {
+    expect(pagamentoPodeSerIniciado("not_requested", null)).toBe(false);
+    expect(pagamentoPodeSerIniciado("paid", 0)).toBe(false);
+    expect(pagamentoPodeSerIniciado("refunded", 18.5)).toBe(false);
+  });
+});
 
 describe("retorno do Mercado Pago", () => {
   test("aceita o domínio HTTPS da loja", () => {

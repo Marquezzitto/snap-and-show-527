@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { itensPedidoSchema } from "./andamento";
 import {
   iniciarPagamentoMercadoPago,
   sincronizarPagamentoPedido,
@@ -42,7 +43,7 @@ export const obterPedido = createServerFn({ method: "GET" })
     const { data: pedido, error } = await context.supabase
       .from("orders")
       .select(
-        "numero, total, frete, payment_status, paid_at, created_at",
+        "numero, total, frete, frete_servico, payment_status, paid_at, created_at, cancellation_status, cancellation_reason, cancellation_requested_at, cancellation_decided_at, customer_hidden, fulfillment_status, fulfillment_note, itens",
       )
       .eq("numero", data.numero)
       .eq("user_id", context.userId)
@@ -50,5 +51,5 @@ export const obterPedido = createServerFn({ method: "GET" })
 
     if (error) throw new Error("Não foi possível consultar o pedido");
     if (!pedido) throw new Error("Pedido não encontrado");
-    return pedido;
+    return { ...pedido, itens: itensPedidoSchema.parse(pedido.itens) };
   });

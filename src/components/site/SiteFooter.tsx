@@ -22,6 +22,7 @@ export function SiteFooter() {
           <Link to="/" className="hover:text-foreground">Produtos</Link>
           <Link to="/contato" className="hover:text-foreground">Fale Conosco</Link>
           <Link to="/conta" className="hover:text-foreground">Minha conta</Link>
+          <Link to="/pedidos" className="hover:text-foreground">Meus pedidos</Link>
         </div>
       </div>
     </footer>
