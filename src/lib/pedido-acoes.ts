@@ -12,8 +12,9 @@ export function pedidoPodeSerExcluido(pedido: {
 }
 
 /**
- * Regra do administrador. Pedido cancelado pode sempre ser excluído (o estoque já voltou no cancelamento).
- * Pedido ativo só pode ser excluído se não tiver pagamento confirmado, estornado ou contestado.
+ * Regra do administrador: só exclui pedido sem pagamento confirmado, estornado ou contestado.
+ * Pedido que teve pagamento fica guardado, mesmo cancelado, porque o estorno é feito à mão no Mercado Pago.
+ * Pedido cancelado sem pagamento pode ser excluído (o estoque já voltou no cancelamento).
  */
 export function adminPodeExcluirPedido(pedido: {
   payment_status: string;
@@ -21,12 +22,11 @@ export function adminPodeExcluirPedido(pedido: {
   mp_payment_id: string | null;
   cancellation_status?: string;
 }): { permitido: true } | { permitido: false; motivo: string } {
-  if (pedido.cancellation_status === "cancelled") return { permitido: true };
   if (pedidoTemRegistroDePagamento(pedido)) {
     return {
       permitido: false,
       motivo:
-        "Pedido com pagamento confirmado, estornado ou contestado só pode ser excluído depois de cancelado. Use Cancelar pedido primeiro.",
+        "Pedidos com pagamento confirmado ficam guardados, mesmo cancelados, para você conferir o estorno feito no Mercado Pago.",
     };
   }
   if (pedido.cancellation_status === "requested") {
@@ -38,7 +38,7 @@ export function adminPodeExcluirPedido(pedido: {
   return { permitido: true };
 }
 
-/** Indica se há dinheiro envolvido: excluir apaga o ID do Mercado Pago usado para conferir ou estornar. */
+/** Indica se o pedido teve pagamento confirmado, estornado ou contestado. */
 export function pedidoTemRegistroDePagamento(pedido: {
   payment_status: string;
   paid_at: string | null;

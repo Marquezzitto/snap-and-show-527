@@ -209,11 +209,13 @@ export const excluirPedidoAdmin = createServerFn({ method: "POST" })
     }
 
     // As condições repetidas protegem contra um pagamento confirmado entre a conferência e a exclusão.
-    let exclusao = supabaseAdmin.from("orders").delete().eq("numero", data.numero);
-    exclusao =
-      pedido.cancellation_status === "cancelled"
-        ? exclusao.eq("cancellation_status", "cancelled")
-        : exclusao.is("paid_at", null).is("mp_payment_id", null).in("payment_status", ["not_requested", "pending"]);
+    const exclusao = supabaseAdmin
+      .from("orders")
+      .delete()
+      .eq("numero", data.numero)
+      .is("paid_at", null)
+      .is("mp_payment_id", null)
+      .in("payment_status", ["not_requested", "pending"]);
     const { data: apagados, error: erroExclusao } = await exclusao.select("numero");
     if (erroExclusao) throw new Error("Não foi possível excluir o pedido. Atualize a lista e tente novamente.");
     if (!apagados?.length) throw new Error("O pedido mudou durante a exclusão (possível pagamento). Atualize e confira.");

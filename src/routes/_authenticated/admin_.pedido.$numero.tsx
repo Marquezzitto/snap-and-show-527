@@ -28,11 +28,7 @@ import { produtos } from "@/data/products";
 import { useIsAdmin } from "@/lib/estoque";
 import { brl } from "@/lib/pricing";
 import { ENDERECO_RETIRADA, SERVICO_RETIRADA } from "@/lib/entrega";
-import {
-  adminPodeExcluirPedido,
-  pedidoPrecisaDevolverEstoque,
-  pedidoTemRegistroDePagamento,
-} from "@/lib/pedido-acoes";
+import { adminPodeExcluirPedido, pedidoPrecisaDevolverEstoque } from "@/lib/pedido-acoes";
 import { rotulosCancelamento } from "@/lib/cancelamento";
 import { rotulosStatusPedido } from "@/lib/meus-pedidos";
 import {
@@ -599,8 +595,6 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
               O pedido será apagado de forma definitiva, da sua lista e da lista do cliente. Não é
               possível desfazer.
               {pedidoPrecisaDevolverEstoque(pedido) && " Os itens voltam ao estoque."}
-              {pedidoTemRegistroDePagamento(pedido) &&
-                " Este pedido teve pagamento confirmado: ao excluir, o registro do pagamento (ID do Mercado Pago) deixa de existir aqui. Confira se o estorno já foi feito no Mercado Pago."}
               {pedido.payment_status === "pending" &&
                 " O pagamento ainda está pendente: se o cliente pagar um link antigo depois, o valor chegará ao Mercado Pago sem pedido correspondente."}
             </AlertDialogDescription>
