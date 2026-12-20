@@ -78,6 +78,13 @@
       "when": 1797555820086,
       "tag": "0010_order_fulfillment_management",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797642220086,
+      "tag": "0011_promocoes",
+      "breakpoints": true
     }
   ]
 }

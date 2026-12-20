@@ -177,6 +177,7 @@ function ProdutoCard({ p, estoque }: { p: Produto; estoque: Record<string, numbe
         <div className="mt-auto pt-2">
           {p.precoVista > 0 ? <>
             <p className="text-xs text-muted-foreground">à vista</p>
+            {p.precoAntes && <p className="text-xs text-muted-foreground line-through">{brl(p.precoAntes)}</p>}
             <p className="text-2xl font-black text-foreground">{brl(p.precoVista)}</p>
             <p className="text-xs text-accent">ou {PARCELAS}x de {brl(p.parcela)} no cartão</p>
           </> : <p className="text-base font-bold text-foreground">Preço sob consulta</p>}

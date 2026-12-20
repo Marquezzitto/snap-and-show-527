@@ -20,6 +20,8 @@ export interface Produto extends ProdutoBase {
   id: string;
   imagem: string | null;
   precoVista: number;
+  /** Preço normal, preenchido só enquanto há promoção. */
+  precoAntes?: number;
   parcela: number;
   cores: string[];
   tamanhos: string[];

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { supabase } from "@/integrations/supabase/client";
 import { produtos, type Produto } from "@/data/products";
 import { valorParcela } from "@/lib/pricing";
+import { precoComPromocao, promocaoAtiva, type Promocao } from "@/lib/promocoes";
 import { signCatalogPhoto } from "@/lib/catalog-photo.functions";
 
 export interface ProductOverride {
@@ -15,19 +16,22 @@ export interface ProductOverride {
   fotos_cores: Record<string, string>;
 }
 
-export function mergeProduct(product: Produto, override?: ProductOverride): Produto {
-  if (!override) return product;
-  const precoVista = override.preco_vista === null ? product.precoVista : Number(override.preco_vista);
-  return { ...product, nome: override.nome ?? product.nome, desc: override.descricao ?? product.desc,
-    precoVista, parcela: precoVista > 0 ? valorParcela(precoVista) : 0 };
+export function mergeProduct(product: Produto, override?: ProductOverride, promo?: Promocao): Produto {
+  const normal = !override || override.preco_vista === null ? product.precoVista : Number(override.preco_vista);
+  const precoVista = precoComPromocao(normal, promo);
+  if (!override && precoVista === product.precoVista) return product;
+  const emPromocao = promocaoAtiva(promo) && normal > 0;
+  return { ...product, nome: override?.nome ?? product.nome, desc: override?.descricao ?? product.desc,
+    precoVista, ...(emPromocao ? { precoAntes: normal } : {}), parcela: precoVista > 0 ? valorParcela(precoVista) : 0 };
 }
 
-const CatalogContext = createContext<{ products: Produto[]; overrides: Record<string, ProductOverride>; refresh: () => Promise<boolean>; ready: boolean; healthy: boolean }>({
-  products: produtos, overrides: {}, refresh: async () => false, ready: false, healthy: false,
+const CatalogContext = createContext<{ products: Produto[]; overrides: Record<string, ProductOverride>; promocoes: Record<string, Promocao>; refresh: () => Promise<boolean>; ready: boolean; healthy: boolean }>({
+  products: produtos, overrides: {}, promocoes: {}, refresh: async () => false, ready: false, healthy: false,
 });
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const [overrides, setOverrides] = useState<Record<string, ProductOverride>>({});
+  const [promocoes, setPromocoes] = useState<Record<string, Promocao>>({});
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   async function refresh() {
@@ -40,12 +44,15 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       for (const id of (hidden.data ?? []) as string[]) if (!map[id]) map[id] = { product_id: id, nome: null, descricao: null, preco_vista: null, visivel: false, fotos_adicionais: [], fotos_ocultas: [], fotos_cores: {} };
       setOverrides(map); setFailed(false); }
     else setFailed(true);
+    // Promoções não podem derrubar o catálogo: se falhar, os preços normais continuam valendo.
+    const promos = await supabase.from("promocoes").select("product_id,preco_original,preco_promocional,ends_at");
+    if (!promos.error) setPromocoes(Object.fromEntries((promos.data ?? []).filter((r) => promocaoAtiva(r as Promocao)).map((r) => [r.product_id, r as Promocao])));
     setReady(true);
     return !error && !hidden.error;
   }
   useEffect(() => { void refresh(); }, []);
-  const products = useMemo(() => produtos.filter((p) => overrides[p.id]?.visivel !== false).map((p) => mergeProduct(p, overrides[p.id])), [overrides]);
-  return <CatalogContext.Provider value={{ products, overrides, refresh, ready, healthy: ready && !failed }}>{failed ? <div role="alert" className="bg-destructive p-2 text-center text-sm text-destructive-foreground">Não foi possível atualizar o catálogo. Compras pausadas até confirmar os preços. <button type="button" className="underline" onClick={() => void refresh()}>Tentar novamente</button></div> : null}{children}</CatalogContext.Provider>;
+  const products = useMemo(() => produtos.filter((p) => overrides[p.id]?.visivel !== false).map((p) => mergeProduct(p, overrides[p.id], promocoes[p.id])), [overrides, promocoes]);
+  return <CatalogContext.Provider value={{ products, overrides, promocoes, refresh, ready, healthy: ready && !failed }}>{failed ? <div role="alert" className="bg-destructive p-2 text-center text-sm text-destructive-foreground">Não foi possível atualizar o catálogo. Compras pausadas até confirmar os preços. <button type="button" className="underline" onClick={() => void refresh()}>Tentar novamente</button></div> : null}{children}</CatalogContext.Provider>;
 }
 
 export const useCatalog = () => useContext(CatalogContext);

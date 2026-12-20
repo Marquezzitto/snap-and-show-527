@@ -7,6 +7,7 @@ import { useEstoque, useIsAdmin } from "@/lib/estoque";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { useCatalog } from "@/lib/catalog";
 import { ProductEditor } from "@/components/site/ProductEditor";
+import { AdminPromocoes } from "@/components/site/AdminPromocoes";
 import { HomepageCarouselEditor } from "@/components/site/HomepageCarouselEditor";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -162,6 +163,7 @@ function Admin() {
           <p className="mt-2 text-sm text-muted-foreground">Os itens, etapas de entrega e cancelamentos estão na aba Meus pedidos.</p>
           <Link to="/pedidos" className="mt-3 inline-block font-semibold text-accent">Abrir Meus pedidos</Link>
         </div>
+        <div className="mb-6"><AdminPromocoes /></div>
         <HomepageCarouselEditor />
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>

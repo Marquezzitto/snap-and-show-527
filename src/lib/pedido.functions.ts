@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { produtos } from "@/data/products";
 import { brl } from "@/lib/pricing";
+import { precoComPromocao } from "@/lib/promocoes";
 import { cotarFrete } from "./frete.server";
 import { enviarEmailLoja, esc } from "./email.server";
 
@@ -31,12 +32,19 @@ async function calcular(itens: z.infer<typeof itensSchema>) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: ajustes, error } = await supabaseAdmin.from("product_overrides").select("product_id, nome, preco_vista, visivel").in("product_id", itens.map((i) => i.id));
   if (error) throw new Error("Não foi possível conferir os preços. Tente novamente.");
+  const { data: promos, error: erroPromos } = await supabaseAdmin
+    .from("promocoes")
+    .select("product_id, preco_original, preco_promocional, ends_at")
+    .in("product_id", itens.map((i) => i.id));
+  if (erroPromos) console.error("[Promoções] não foi possível consultar:", erroPromos.message);
+  const promosPorId = new Map((promos ?? []).map((r) => [r.product_id, r]));
   const ajustesPorId = new Map((ajustes ?? []).map((a) => [a.product_id, a]));
   const linhas = itens.flatMap((i) => {
     const p = produtos.find((x) => x.id === i.id);
     const ajuste = ajustesPorId.get(i.id);
     if (ajuste?.visivel === false) throw new Error("Um produto do carrinho não está mais disponível.");
-    const preco = ajuste?.preco_vista == null ? p?.precoVista ?? 0 : Number(ajuste.preco_vista);
+    const normal = ajuste?.preco_vista == null ? p?.precoVista ?? 0 : Number(ajuste.preco_vista);
+    const preco = precoComPromocao(normal, promosPorId.get(i.id));
     if (p && preco <= 0) throw new Error(`${p.nome}: preço sob consulta. Fale conosco pelo WhatsApp.`);
     return p
       ? [

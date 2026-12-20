@@ -33,12 +33,14 @@ export const repetirPedido = createServerFn({ method: "POST" })
     if (error || !pedido) throw new Error("Pedido não encontrado.");
     const { produtos } = await import("@/data/products");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [ajustes, estoque] = await Promise.all([
+    const { precoComPromocao } = await import("./promocoes");
+    const [ajustes, estoque, promos] = await Promise.all([
       supabaseAdmin.from("product_overrides").select("product_id, preco_vista, visivel"),
       context.supabase.rpc("public_stock"),
+      supabaseAdmin.from("promocoes").select("product_id, preco_original, preco_promocional, ends_at"),
     ]);
     if (ajustes.error || estoque.error) throw new Error("Não foi possível conferir preços e estoque. Tente novamente.");
     const atuais = produtos.filter((p) => !ajustes.data.some((a) => a.product_id === p.id && !a.visivel))
-      .map((p) => ({ ...p, precoVista: Number(ajustes.data.find((a) => a.product_id === p.id)?.preco_vista ?? p.precoVista) }));
+      .map((p) => ({ ...p, precoVista: precoComPromocao(Number(ajustes.data.find((a) => a.product_id === p.id)?.preco_vista ?? p.precoVista), promos.data?.find((r) => r.product_id === p.id)) }));
     return { itens: itensParaRepetir(pedido.itens, atuais, Object.fromEntries(estoque.data.map((e) => [e.codigo, e.quantidade]))) };
   });

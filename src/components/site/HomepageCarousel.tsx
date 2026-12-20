@@ -6,6 +6,8 @@ import { brl } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
 import { CatalogImage } from "./CatalogImage";
 import { getProductPhotos } from "@/data/productPhotos";
+import { useCatalog } from "@/lib/catalog";
+import { descontoPercentual } from "@/lib/promocoes";
 import { useHomepageCarousel, resolveBanner } from "@/lib/homepage-carousel";
 import { type Produto } from "@/data/products";
 import christmasImage from "@/assets/seasonal/natal.png.asset.json";
@@ -27,10 +29,12 @@ export function BannerImage({ path, fallback, alt, className, priority = false }
 
 type Slide =
   | { kind: "natal"; id: "natal" }
+  | { kind: "promo"; id: string; product: Produto; fim: string; fallback?: string | undefined }
   | { kind: "produto"; id: string; product: Produto; imagePath: string; fallback?: string | undefined };
 
 export function HomepageCarousel() {
   const { visibleSlides: visible, products, overrides } = useHomepageCarousel();
+  const { promocoes } = useCatalog();
   const [ref, api] = useEmblaCarousel({ loop: true });
   const [selected, setSelected] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -38,13 +42,18 @@ export function HomepageCarousel() {
   const [interacting, setInteracting] = useState(false);
 
   const slides = useMemo<Slide[]>(() => [
+    ...products.flatMap((product) => {
+      const promo = promocoes[product.id];
+      if (!promo || !product.precoAntes) return [];
+      return [{ kind: "promo" as const, id: `promo-${product.id}`, product, fim: promo.ends_at, fallback: getProductPhotos(product, overrides[product.id]).gallery[0] }];
+    }),
     { kind: "natal", id: "natal" },
     ...visible.flatMap((s) => {
       const product = products.find((p) => p.id === s.productId);
       if (!product) return [];
       return [{ kind: "produto" as const, id: s.id, product, imagePath: s.imagePath, fallback: getProductPhotos(product, overrides[product.id]).gallery[0] }];
     }),
-  ], [visible, products, overrides]);
+  ], [visible, products, overrides, promocoes]);
 
   useEffect(() => {
     if (!api) return;
@@ -66,6 +75,26 @@ export function HomepageCarousel() {
       <div ref={ref} className="overflow-hidden rounded-2xl border border-border/60 bg-card/60 shadow-2xl backdrop-blur">
         <div className="flex touch-pan-y">
           {slides.map((slide, index) => {
+            if (slide.kind === "promo") {
+              const { product: pr, fim, fallback: foto } = slide;
+              return <div key={slide.id} className="min-w-0 flex-[0_0_100%]" role="group" aria-roledescription="slide" aria-label={`Promoção: ${pr.nome}`}>
+                <Link to="/produto/$productId" params={{ productId: pr.id }} tabIndex={slides[selected]?.id === slide.id ? 0 : -1} aria-label={`Ver promoção de ${pr.nome}`} className="group block">
+                  <div className="grid min-h-[280px] grid-cols-1 items-center gap-4 p-6 sm:min-h-[380px] sm:grid-cols-[1.1fr_1fr] sm:p-12">
+                    <div className="order-2 sm:order-1">
+                      <p className="inline-block rounded-full bg-destructive px-3 py-1 text-xs font-black uppercase tracking-widest text-destructive-foreground">Promoção · {descontoPercentual(pr.precoAntes ?? 0, pr.precoVista)}% OFF</p>
+                      <h2 className="mt-3 text-3xl font-black leading-tight text-foreground sm:text-5xl">{pr.nome}</h2>
+                      <p className="mt-4 text-lg text-muted-foreground line-through">{brl(pr.precoAntes ?? 0)}</p>
+                      <p className="text-4xl font-black text-foreground sm:text-5xl">{brl(pr.precoVista)}</p>
+                      <p className="mt-2 text-xs text-muted-foreground">Até {new Date(fim).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</p>
+                      <span className="mt-5 inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-bold text-accent-foreground transition-transform group-hover:translate-x-1">Aproveitar <ArrowRight className="h-4 w-4" /></span>
+                    </div>
+                    <div className="order-1 flex h-48 items-center justify-center sm:order-2 sm:h-80">
+                      <BannerImage priority={index === 0} path="" fallback={foto} alt={pr.nome} className="max-h-full max-w-full object-contain drop-shadow-[0_25px_35px_rgba(0,0,0,0.5)] transition-transform duration-700 group-hover:scale-105" />
+                    </div>
+                  </div>
+                </Link>
+              </div>;
+            }
             if (slide.kind === "natal") {
               return <div key={slide.id} className="min-w-0 flex-[0_0_100%]" role="group" aria-roledescription="slide" aria-label="Promoção de Natal Marks Imports">
                 <div className="relative isolate flex min-h-[340px] items-center overflow-hidden bg-seasonal text-seasonal-foreground sm:min-h-[440px]">
