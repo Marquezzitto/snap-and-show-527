@@ -46,7 +46,7 @@ export const Route = createFileRoute("/")({
           image: "https://marksimports.com.br/og-marks.jpg",
           telephone: "+5511985978100",
           email: "marksimportssp@gmail.com",
-          address: { "@type": "PostalAddress", streetAddress: "Avenida Amador Bueno da Veiga, 1127", addressCountry: "BR" },
+          address: { "@type": "PostalAddress", streetAddress: "Avenida Amador Bueno da Veiga, 1127", addressLocality: "São Paulo", addressRegion: "SP", postalCode: "03635-000", addressCountry: "BR" },
           sameAs: ["https://www.instagram.com/spmarks_imports/"],
         }),
       },
