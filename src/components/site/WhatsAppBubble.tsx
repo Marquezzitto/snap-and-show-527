@@ -1,19 +1,23 @@
 export const WHATSAPP = "5511985978100";
 import { useEffect, useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
-import { perguntarAssistente } from "@/lib/assistente.functions";
+import { useCatalog } from "@/lib/catalog";
+import { precoChat, responderChat, type RespostaChat } from "@/lib/chatbot";
 import { Instagram, MessageSquare, X } from "lucide-react";
 
 export const INSTAGRAM_URL = "https://www.instagram.com/spmarks_imports/";
 
 const sugestoes = [
-  "Quais smartwatches vocês têm?",
-  "Como funciona a entrega e o frete?",
-  "Quais as formas de pagamento?",
-  "Como cancelo um pedido?",
+  "Produtos",
+  "Entrega e frete",
+  "Formas de pagamento",
+  "Retirada no local",
+  "Acompanhar pedido",
+  "Cancelar pedido",
+  "Troca e garantia",
+  "Contato",
 ];
 
-type Mensagem = { role: "user" | "assistant"; content: string };
+type Mensagem = { role: "user" | "assistant"; content: string; resposta?: RespostaChat };
 
 const abrirWhatsApp = (texto: string) =>
   window.open(
@@ -22,57 +26,30 @@ const abrirWhatsApp = (texto: string) =>
     "noopener,noreferrer",
   );
 
-function TextoComLinks({ texto }: { texto: string }) {
-  return (
-    <>
-      {texto.split(/(\/produto\/[\w-]+)/g).map((parte, i) =>
-        /^\/produto\//.test(parte) ? (
-          <a key={i} href={parte} className="font-semibold text-accent underline">
-            ver produto
-          </a>
-        ) : (
-          <span key={i}>{parte}</span>
-        ),
-      )}
-    </>
-  );
-}
-
 export function WhatsAppBubble() {
   const [chat, setChat] = useState(false);
   const [texto, setTexto] = useState("");
   const [mensagens, setMensagens] = useState<Mensagem[]>([]);
-  const [pensando, setPensando] = useState(false);
   const fim = useRef<HTMLDivElement>(null);
-  const perguntar = useServerFn(perguntarAssistente);
+  const { products } = useCatalog();
 
   useEffect(() => {
     fim.current?.scrollTo({ top: fim.current.scrollHeight });
-  }, [mensagens, pensando]);
+  }, [mensagens]);
 
-  async function enviar(pergunta: string) {
+  function enviar(pergunta: string) {
     const t = pergunta.trim();
-    if (!t || pensando) return;
-    const historico: Mensagem[] = [...mensagens, { role: "user", content: t }];
-    setMensagens(historico);
+    if (!t) return;
+    const alvo = t === "Produtos" ? "quais categorias vocês têm" : t;
+    const resposta = responderChat(alvo, products);
+    setMensagens((atuais) => [
+      ...atuais,
+      { role: "user", content: t },
+      { role: "assistant", content: resposta.texto, resposta },
+    ]);
     setTexto("");
-    setPensando(true);
-    try {
-      const { resposta } = await perguntar({ data: { mensagens: historico.slice(-10) } });
-      setMensagens([...historico, { role: "assistant", content: resposta }]);
-    } catch (erro) {
-      const motivo = erro instanceof Error ? erro.message : "";
-      setMensagens([
-        ...historico,
-        {
-          role: "assistant",
-          content: `${motivo || "Não consegui responder agora."} Se preferir, fale com a equipe pelo WhatsApp (11) 98597-8100.`,
-        },
-      ]);
-    } finally {
-      setPensando(false);
-    }
   }
+
   const base =
     "flex h-12 w-12 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-110";
   return (
@@ -80,12 +57,12 @@ export function WhatsAppBubble() {
       {chat && (
         <div
           role="dialog"
-          aria-label="Assistente virtual da loja"
+          aria-label="Chat da loja"
           className="flex max-h-[70vh] w-[min(22rem,calc(100vw-2rem))] flex-col rounded-2xl border border-border bg-card shadow-xl"
         >
           <div className="flex items-start justify-between gap-2 border-b border-border p-4">
             <div>
-              <p className="font-black text-foreground">Assistente Marks Imports</p>
+              <p className="font-black text-foreground">Chat Marks Imports</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 Atendimento com inteligência artificial. Pode errar: confirme valores na página do
                 produto.
@@ -106,39 +83,47 @@ export function WhatsAppBubble() {
             aria-live="polite"
           >
             <p className="max-w-[85%] rounded-2xl bg-secondary px-3 py-2 text-foreground">
-              Olá! Sou o assistente virtual da Marks Imports. Pergunte sobre produtos, preços,
-              entrega, pagamento ou pedidos.
+              Olá! Escolha um assunto ou digite o nome de um produto.
             </p>
-            {mensagens.length === 0 && (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {sugestoes.map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => void enviar(q)}
-                    className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent hover:text-accent"
+            {mensagens.map((m, i) => (
+              <div key={i} className={m.role === "user" ? "flex justify-end" : ""}>
+                <p
+                  className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 ${m.role === "user" ? "bg-accent text-accent-foreground" : "bg-secondary text-foreground"}`}
+                >
+                  {m.content}
+                </p>
+                {m.resposta?.produtos?.map((p) => (
+                  <a
+                    key={p.id}
+                    href={`/produto/${p.id}`}
+                    className="mt-2 block max-w-[85%] rounded-xl border border-border p-2 hover:border-accent"
                   >
-                    {q}
-                  </button>
+                    <span className="block text-xs font-bold text-foreground">{p.nome}</span>
+                    <span className="block text-xs text-muted-foreground">{precoChat(p)}</span>
+                    <span className="block text-xs font-semibold text-accent">Ver produto</span>
+                  </a>
                 ))}
               </div>
-            )}
-            {mensagens.map((m, i) => (
-              <p
-                key={i}
-                className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 ${m.role === "user" ? "ml-auto bg-accent text-accent-foreground" : "bg-secondary text-foreground"}`}
-              >
-                <TextoComLinks texto={m.content} />
-              </p>
             ))}
-            {pensando && <p className="text-xs text-muted-foreground">Digitando...</p>}
           </div>
           <div className="border-t border-border p-3">
+            <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+              {sugestoes.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => enviar(q)}
+                  className="shrink-0 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:border-accent hover:text-accent"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
             <form
               className="flex gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                void enviar(texto);
+                enviar(texto);
               }}
             >
               <input
@@ -151,7 +136,7 @@ export function WhatsAppBubble() {
               />
               <button
                 type="submit"
-                disabled={!texto.trim() || pensando}
+                disabled={!texto.trim()}
                 className="rounded-xl bg-accent px-3 py-2 text-sm font-bold text-accent-foreground disabled:opacity-50"
               >
                 Enviar
