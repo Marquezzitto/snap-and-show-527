@@ -254,6 +254,34 @@ export type Database = {
         }
         Relationships: []
       }
+      promocoes: {
+        Row: {
+          created_at: string
+          ends_at: string
+          id: string
+          preco_original: number
+          preco_promocional: number
+          product_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ends_at: string
+          id?: string
+          preco_original: number
+          preco_promocional: number
+          product_id: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string
+          id?: string
+          preco_original?: number
+          preco_promocional?: number
+          product_id?: string
+        }
+        Relationships: []
+      }
       shopping_carts: {
         Row: {
           itens: NonNullable<Json>
