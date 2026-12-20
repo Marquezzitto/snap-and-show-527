@@ -12,24 +12,71 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { WHATSAPP } from "@/components/site/WhatsAppBubble";
 import { Button } from "@/components/ui/button";
 import { useCatalog } from "@/lib/catalog";
+import { precoComPromocao } from "@/lib/promocoes";
 import { CatalogImage } from "@/components/site/CatalogImage";
 import { useFavorites } from "@/lib/favorites";
 
 export const Route = createFileRoute("/produto/$productId")({
   staticData: { sitemap: true },
-  loader: ({ params }) => {
+  loader: async ({ params }) => {
     const product = produtos.find((p) => p.id === params.productId);
     if (!product) throw notFound();
-    return product;
+    // Preço atual para o Google: considera ajuste do administrador e promoção ativa. Se falhar, usa o preço do catálogo.
+    let precoSeo = product.precoVista;
+    try {
+      const { supabase } = await import("@/integrations/supabase/client");
+      const [ajuste, promo] = await Promise.all([
+        supabase.from("product_overrides").select("preco_vista").eq("product_id", product.id).maybeSingle(),
+        supabase.from("promocoes").select("product_id,preco_original,preco_promocional,ends_at").eq("product_id", product.id).maybeSingle(),
+      ]);
+      const normal = ajuste.data?.preco_vista == null ? product.precoVista : Number(ajuste.data.preco_vista);
+      precoSeo = precoComPromocao(normal, promo.data ?? undefined);
+    } catch {
+      /* mantém o preço do catálogo */
+    }
+    return { ...product, precoSeo };
   },
-  head: ({ loaderData }) => ({ meta: [
-    { title: `${loaderData?.nome ?? "Produto"} — Marks Imports` },
-    { name: "description", content: `${loaderData?.nome ?? "Produto"}. ${loaderData?.desc ?? "Veja as fotos e opções disponíveis na Marks Imports."}` },
-    { property: "og:title", content: `${loaderData?.nome ?? "Produto"} — Marks Imports` },
-    { property: "og:description", content: loaderData?.desc ?? "Veja as fotos e opções disponíveis na Marks Imports." },
-    { property: "og:type", content: "product" },
-    { name: "twitter:card", content: "summary" },
-  ] }),
+  head: ({ loaderData }) => {
+    const nome = loaderData?.nome ?? "Produto";
+    const desc = `${nome}. ${loaderData?.desc ?? "Veja as fotos e opções disponíveis na Marks Imports."}`;
+    const url = `https://marksimports.com.br/produto/${loaderData?.id ?? ""}`;
+    const imagem = loaderData?.imagem ?? "https://marksimports.com.br/og-marks.jpg";
+    const preco = loaderData?.precoSeo ?? 0;
+    return {
+      meta: [
+        { title: `${nome} — Marks Imports` },
+        { name: "description", content: desc },
+        { property: "og:title", content: `${nome} — Marks Imports` },
+        { property: "og:description", content: loaderData?.desc ?? "Veja as fotos e opções disponíveis na Marks Imports." },
+        { property: "og:type", content: "product" },
+        { property: "og:url", content: url },
+        { property: "og:image", content: imagem },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:image", content: imagem },
+      ],
+      links: [{ rel: "canonical", href: url }],
+      scripts: loaderData
+        ? [
+            {
+              type: "application/ld+json",
+              children: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "Product",
+                name: nome,
+                description: loaderData.desc,
+                image: [imagem],
+                category: loaderData.categoria,
+                brand: { "@type": "Brand", name: "Marks Imports" },
+                ...(loaderData.codigo ? { sku: loaderData.codigo } : {}),
+                ...(preco > 0
+                  ? { offers: { "@type": "Offer", url, priceCurrency: "BRL", price: preco.toFixed(2), itemCondition: "https://schema.org/NewCondition" } }
+                  : {}),
+              }),
+            },
+          ]
+        : [],
+    };
+  },
   component: ProdutoPagina,
   errorComponent: () => <UnavailableProduct />,
   notFoundComponent: () => <UnavailableProduct />,

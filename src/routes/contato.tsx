@@ -17,8 +17,10 @@ export const Route = createFileRoute("/contato")({
       { property: "og:title", content: "Fale Conosco — Marks Imports" },
       { property: "og:description", content: "Tire dúvidas, peça orçamentos e fale com nossa equipe." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://marksimports.com.br/contato" },
       { name: "twitter:card", content: "summary" },
     ],
+    links: [{ rel: "canonical", href: "https://marksimports.com.br/contato" }],
   }),
   component: Contato,
 });

@@ -91,7 +91,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Marks Imports" },
       { name: "description", content: "Smartwatches, áudio e acessórios Marks Imports." },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Marks Imports" },
+      { property: "og:locale", content: "pt_BR" },
+      { property: "og:image", content: "https://marksimports.com.br/og-marks.jpg" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: "https://marksimports.com.br/og-marks.jpg" },
     ],
     links: [
       {

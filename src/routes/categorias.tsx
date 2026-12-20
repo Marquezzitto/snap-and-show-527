@@ -10,8 +10,8 @@ export const Route = createFileRoute("/categorias")({
   head: () => ({ meta: [
     { title: "Categorias — Marks Imports" }, { name: "description", content: "Explore as categorias de produtos Marks Imports." },
     { property: "og:title", content: "Categorias — Marks Imports" }, { property: "og:description", content: "Explore as categorias de produtos Marks Imports." },
-    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
-  ] }), component: Categories,
+    { property: "og:type", content: "website" }, { property: "og:url", content: "https://marksimports.com.br/categorias" }, { name: "twitter:card", content: "summary" },
+  ], links: [{ rel: "canonical", href: "https://marksimports.com.br/categorias" }] }), component: Categories,
 });
 function Categories() {
   const { products, overrides } = useCatalog();
