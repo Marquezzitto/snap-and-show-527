@@ -12,6 +12,7 @@ import {
   Printer,
   Trash2,
 } from "lucide-react";
+import { ExcluirPedidoDialog } from "@/components/site/ExcluirPedidoDialog";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,6 +41,7 @@ import {
 import {
   atualizarAndamento,
   cancelarPedidoAdmin,
+  estornarPedidoAdmin,
   excluirPedidoAdmin,
   obterPedidoAdmin,
   resolverCancelamento,
@@ -188,6 +190,8 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
   const resolver = useServerFn(resolverCancelamento);
   const cancelar = useServerFn(cancelarPedidoAdmin);
   const excluir = useServerFn(excluirPedidoAdmin);
+  const estornar = useServerFn(estornarPedidoAdmin);
+  const [estornando, setEstornando] = useState(false);
   const navigate = useNavigate();
   const [excluindo, setExcluindo] = useState(false);
   const etapas = etapasParaEntrega(pedido.frete_servico);
@@ -248,7 +252,24 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
     },
   });
 
-  const ocupado = andamento.isPending || decisaoMutacao.isPending || exclusaoMutacao.isPending;
+  const estornoMutacao = useMutation({
+    mutationFn: () => estornar({ data: { numero: pedido.numero } }),
+    onSuccess: async () => {
+      await invalidar();
+      setEstornando(false);
+      toast.success("Estorno feito no Mercado Pago.");
+    },
+    onError: (error) => {
+      setEstornando(false);
+      toast.error(error.message);
+    },
+  });
+
+  const ocupado =
+    estornoMutacao.isPending ||
+    andamento.isPending ||
+    decisaoMutacao.isPending ||
+    exclusaoMutacao.isPending;
   const regraExclusao = adminPodeExcluirPedido(pedido);
   const editavel = podeEditarAndamento(pedido);
   const cancelado = pedido.cancellation_status === "cancelled";
@@ -459,9 +480,9 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
                       Estorno pendente no Mercado Pago
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      O cancelamento não devolve o dinheiro sozinho. Copie o ID do pagamento, abra o
-                      Mercado Pago, procure a venda em Atividade e use &quot;Devolver
-                      dinheiro&quot;.
+                      O cancelamento não devolve o dinheiro sozinho. Use o botão abaixo para
+                      estornar o valor total ao cliente. Se der erro, faça pelo Mercado Pago:
+                      procure a venda em Atividade e use &quot;Devolver dinheiro&quot;.
                     </p>
                     <p className="mt-2 break-all text-xs text-foreground">
                       ID do pagamento: <strong>{pedido.mp_payment_id}</strong> ·{" "}
@@ -469,18 +490,25 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button
+                        variant="destructive"
+                        disabled={ocupado}
+                        onClick={() => setEstornando(true)}
+                      >
+                        Estornar {brl(Number(pedido.total))} agora
+                      </Button>
+                      <Button
                         variant="outline"
                         onClick={() => void copiar(pedido.mp_payment_id ?? "", "ID do pagamento")}
                       >
                         <Copy aria-hidden="true" className="mr-1.5 h-4 w-4" /> Copiar ID
                       </Button>
-                      <Button asChild>
+                      <Button asChild variant="outline">
                         <a
                           href="https://www.mercadopago.com.br/activities"
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          <ExternalLink aria-hidden="true" className="mr-1.5 h-4 w-4" /> Estornar no
+                          <ExternalLink aria-hidden="true" className="mr-1.5 h-4 w-4" /> Abrir o
                           Mercado Pago
                         </a>
                       </Button>
@@ -619,20 +647,17 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
       </div>
 
       <AlertDialog
-        open={excluindo}
-        onOpenChange={(aberto) => {
-          if (!aberto && !ocupado) setExcluindo(false);
+        open={estornando}
+        onOpenChange={(a) => {
+          if (!a && !ocupado) setEstornando(false);
         }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir o pedido {pedido.numero}?</AlertDialogTitle>
+            <AlertDialogTitle>Estornar {brl(Number(pedido.total))} ao cliente?</AlertDialogTitle>
             <AlertDialogDescription>
-              O pedido será apagado de forma definitiva, da sua lista e da lista do cliente. Não é
-              possível desfazer.
-              {pedidoPrecisaDevolverEstoque(pedido) && " Os itens voltam ao estoque."}
-              {pedido.payment_status === "pending" &&
-                " O pagamento ainda está pendente: se o cliente pagar um link antigo depois, o valor chegará ao Mercado Pago sem pedido correspondente."}
+              O valor total do pedido {pedido.numero} será devolvido pelo Mercado Pago, saindo do
+              saldo da sua conta. Não dá para desfazer.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -641,14 +666,23 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
               disabled={ocupado}
               onClick={(event) => {
                 event.preventDefault();
-                exclusaoMutacao.mutate();
+                estornoMutacao.mutate();
               }}
             >
-              {exclusaoMutacao.isPending ? "Excluindo..." : "Excluir definitivamente"}
+              {estornoMutacao.isPending ? "Estornando..." : "Confirmar estorno"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <ExcluirPedidoDialog
+        numero={pedido.numero}
+        aberto={excluindo}
+        ocupado={ocupado}
+        detalhe={`${pedidoPrecisaDevolverEstoque(pedido) ? "Os itens voltam ao estoque." : ""}${pedido.payment_status === "pending" ? " O pagamento ainda está pendente: se o cliente pagar um link antigo depois, o valor chegará ao Mercado Pago sem pedido correspondente." : ""}`.trim()}
+        onFechar={() => setExcluindo(false)}
+        onConfirmar={() => exclusaoMutacao.mutate()}
+      />
 
       <AlertDialog
         open={decisao !== null}

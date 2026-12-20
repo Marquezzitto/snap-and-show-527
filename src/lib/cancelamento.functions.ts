@@ -85,7 +85,7 @@ export const listarPedidosAdmin = createServerFn({ method: "GET" })
     await exigirAdmin(context.userId, context.supabase);
     let consulta = context.supabase
       .from("orders")
-      .select("numero, created_at, subtotal, frete, frete_servico, total, payment_status, cliente, itens, fulfillment_status, fulfillment_note, customer_hidden, cancellation_status, cancellation_reason, cancellation_requested_at, cancellation_decided_at")
+      .select("numero, created_at, subtotal, frete, frete_servico, total, payment_status, cliente, itens, fulfillment_status, fulfillment_note, customer_hidden, cancellation_status, cancellation_reason, cancellation_requested_at, cancellation_decided_at, paid_at, mp_payment_id")
       .order("created_at", { ascending: false })
       .order("numero", { ascending: false })
       .range(data.offset, data.offset + 29);
@@ -219,5 +219,54 @@ export const excluirPedidoAdmin = createServerFn({ method: "POST" })
     const { data: apagados, error: erroExclusao } = await exclusao.select("numero");
     if (erroExclusao) throw new Error("Não foi possível excluir o pedido. Atualize a lista e tente novamente.");
     if (!apagados?.length) throw new Error("O pedido mudou durante a exclusão (possível pagamento). Atualize e confira.");
+    return { ok: true };
+  });
+
+export const estornarPedidoAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ numero: numeroPedido }).parse(data))
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context.userId, context.supabase);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { mercadoPago, MercadoPagoError } = await import("./mercadopago.server");
+
+    const { data: pedido, error } = await supabaseAdmin
+      .from("orders")
+      .select("numero, payment_status, mp_payment_id, cancellation_status")
+      .eq("numero", data.numero)
+      .maybeSingle();
+    if (error) throw new Error("Não foi possível consultar o pedido.");
+    if (!pedido) throw new Error("Pedido não encontrado.");
+    if (pedido.cancellation_status !== "cancelled") {
+      throw new Error("Aprove o cancelamento do pedido antes de estornar.");
+    }
+    if (pedido.payment_status === "refunded") throw new Error("Este pagamento já foi estornado.");
+    if (pedido.payment_status !== "paid" || !pedido.mp_payment_id) {
+      throw new Error("Este pedido não tem pagamento confirmado para estornar.");
+    }
+
+    try {
+      // Sem valor no corpo = estorno total. A chave evita estornar duas vezes se o botão for clicado de novo.
+      await mercadoPago(`v1/payments/${encodeURIComponent(pedido.mp_payment_id)}/refunds`, {
+        method: "POST",
+        body: {},
+        idempotencyKey: `estorno-${pedido.numero}`,
+      });
+    } catch (erro) {
+      if (erro instanceof MercadoPagoError) {
+        throw new Error(
+          `O Mercado Pago não fez o estorno (erro ${erro.status}). Confira se há saldo na conta ou faça pelo app. O pedido não foi alterado.`,
+        );
+      }
+      throw new Error("Não foi possível falar com o Mercado Pago. Nada foi estornado; tente novamente.");
+    }
+
+    await supabaseAdmin
+      .from("orders")
+      .update({ payment_status: "refunded" })
+      .eq("numero", pedido.numero)
+      .eq("mp_payment_id", pedido.mp_payment_id)
+      .eq("payment_status", "paid");
+
     return { ok: true };
   });
