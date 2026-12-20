@@ -244,18 +244,28 @@ export function AdminPromocoes() {
     void carregar();
   }, []);
 
-  const resultados = useMemo(() => {
+  const [categoria, setCategoria] = useState("");
+  const categorias = useMemo(
+    () => Array.from(new Set(products.map((p) => p.categoria))).sort(),
+    [products],
+  );
+  const opcoes = useMemo(() => {
     const termo = busca.trim().toLowerCase();
-    if (termo.length < 2) return [];
-    return products
-      .filter(
-        (p) =>
-          (p.precoAntes ?? p.precoVista) > 0 &&
-          !linhas.some((l) => l.id === p.id) &&
-          `${p.nome} ${p.categoria}`.toLowerCase().includes(termo),
-      )
-      .slice(0, 8);
-  }, [busca, products, linhas]);
+    return products.filter(
+      (p) =>
+        (p.precoAntes ?? p.precoVista) > 0 &&
+        (categoria === "" || p.categoria === categoria) &&
+        (termo === "" || `${p.nome} ${p.categoria}`.toLowerCase().includes(termo)),
+    );
+  }, [busca, categoria, products]);
+
+  function alternar(p: (typeof products)[number]) {
+    setLinhas((atuais) =>
+      atuais.some((l) => l.id === p.id)
+        ? atuais.filter((l) => l.id !== p.id)
+        : [...atuais, { id: p.id, nome: p.nome, normal: p.precoAntes ?? p.precoVista, valor: "" }],
+    );
+  }
 
   const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
   const nomeDe = (id: string) => products.find((p) => p.id === id)?.nome ?? id;
@@ -327,39 +337,55 @@ export function AdminPromocoes() {
         preço normal volta sozinho.
       </p>
 
-      <label htmlFor="busca-promo" className="mt-4 block text-sm font-semibold text-foreground">
-        Buscar modelo
-      </label>
-      <input
-        id="busca-promo"
-        value={busca}
-        onChange={(e) => setBusca(e.target.value)}
-        placeholder="Digite o nome ou a categoria"
-        className={campo}
-      />
-      {resultados.length > 0 && (
-        <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
-          {resultados.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  setLinhas((a) => [
-                    ...a,
-                    { id: p.id, nome: p.nome, normal: p.precoAntes ?? p.precoVista, valor: "" },
-                  ]);
-                  setBusca("");
-                }}
-                className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-secondary"
-              >
-                <span className="min-w-0 break-words text-foreground">{p.nome}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {brl(p.precoAntes ?? p.precoVista)}
-                </span>
-              </button>
-            </li>
+      <p className="mt-4 text-sm font-semibold text-foreground">1. Marque os modelos em promoção</p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <select
+          aria-label="Filtrar por categoria"
+          value={categoria}
+          onChange={(e) => setCategoria(e.target.value)}
+          className={campo}
+        >
+          <option value="">Todas as categorias</option>
+          {categorias.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
           ))}
-        </ul>
+        </select>
+        <input
+          aria-label="Filtrar a lista pelo nome"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder="Filtrar a lista (opcional)"
+          className={campo}
+        />
+      </div>
+      <ul className="mt-2 max-h-80 divide-y divide-border overflow-y-auto rounded-xl border border-border">
+        {opcoes.length === 0 && (
+          <li className="px-3 py-3 text-sm text-muted-foreground">Nenhum modelo encontrado.</li>
+        )}
+        {opcoes.map((p) => (
+          <li key={p.id}>
+            <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-secondary">
+              <input
+                type="checkbox"
+                checked={linhas.some((l) => l.id === p.id)}
+                onChange={() => alternar(p)}
+                className="h-4 w-4 shrink-0 accent-[var(--accent)]"
+              />
+              <span className="min-w-0 flex-1 break-words text-foreground">{p.nome}</span>
+              <span className="shrink-0 text-xs text-muted-foreground">
+                {p.precoAntes ? "em promoção · " : ""}
+                {brl(p.precoAntes ?? p.precoVista)}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {linhas.length > 0 && (
+        <p className="mt-4 text-sm font-semibold text-foreground">
+          2. Defina o preço promocional e até quando vale
+        </p>
       )}
 
       {linhas.length > 0 && (
