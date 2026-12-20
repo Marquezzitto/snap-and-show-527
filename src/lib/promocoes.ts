@@ -49,3 +49,31 @@ export function legendaPromocao(
   );
   return `PROMOÇÃO MARKS IMPORTS ⚡\n\n${linhas.join("\n\n")}\n\nValem até ${ate} ou enquanto durar o estoque.\nCompre pelo site marksimports.com.br ou chame no WhatsApp (11) 98597-8100.\n\n#marksimports #promocao #smartwatch #importados`;
 }
+
+/** Texto pronto para colar no Gemini e pedir a arte do flyer. */
+export function promptFlyerGemini(
+  itens: { nome: string; original: number; promocional: number }[],
+  fim: string,
+): string {
+  const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const ate = new Date(fim).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  const linhas = itens
+    .map(
+      (i) =>
+        `- ${i.nome}: de ${brl(i.original)} por ${brl(i.promocional)} (${descontoPercentual(i.original, i.promocional)}% OFF)`,
+    )
+    .join("\n");
+  return `Crie um flyer de promoção para o Instagram da Marks Imports (loja de smartwatches, fones e acessórios importados), em formato vertical 4:5 (1080x1350 px).
+
+Modelos em promoção, com os preços EXATOS (escreva os valores exatamente como estão abaixo, sem alterar números):
+${linhas}
+
+Informações que devem aparecer no flyer:
+- Título grande: PROMOÇÃO
+- Validade: até ${ate} ou enquanto durar o estoque
+- Site: marksimports.com.br
+- WhatsApp: (11) 98597-8100
+- Instagram: @spmarks_imports
+
+Estilo: moderno e tecnológico, fundo escuro com detalhes em roxo e amarelo, preço promocional em destaque (verde ou amarelo), preço antigo riscado, selo de porcentagem de desconto. Texto em português do Brasil, sem erros de acentuação, bem legível no celular. Se eu enviar fotos dos produtos, use-as na arte.`;
+}

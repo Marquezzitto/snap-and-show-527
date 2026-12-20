@@ -5,6 +5,7 @@ import {
   legendaPromocao,
   precoComPromocao,
   promocaoAtiva,
+  promptFlyerGemini,
 } from "./promocoes";
 
 const promo = {
@@ -35,5 +36,15 @@ describe("promocoes", () => {
     expect(l).toContain("Relógio X");
     expect(l).toContain("25% OFF");
     expect(l).toContain("24/12/2026");
+  });
+  test("prompt do Gemini traz os preços exatos e a validade", () => {
+    const t = promptFlyerGemini(
+      [{ nome: "Relógio X", original: 200, promocional: 150 }],
+      promo.ends_at,
+    );
+    expect(t).toContain("Relógio X: de R$");
+    expect(t).toContain("25% OFF");
+    expect(t).toContain("até 24/12/2026");
+    expect(t).toContain("marksimports.com.br");
   });
 });

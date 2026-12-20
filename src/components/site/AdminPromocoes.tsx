@@ -9,6 +9,7 @@ import {
   fimDoDia,
   legendaPromocao,
   promocaoAtiva,
+  promptFlyerGemini,
   type Promocao,
 } from "@/lib/promocoes";
 import { Button } from "@/components/ui/button";
@@ -118,14 +119,22 @@ function Flyer({
       ),
     [itens, fim],
   );
+  const prompt = useMemo(
+    () =>
+      promptFlyerGemini(
+        itens.map((i) => ({ nome: i.nome, original: i.original, promocional: i.promocional })),
+        fim,
+      ),
+    [itens, fim],
+  );
   useEffect(() => {
     if (ref.current) desenharFlyer(ref.current, itens, fim);
   }, [itens, fim]);
 
-  async function copiar() {
+  async function copiarTexto(texto: string, aviso: string) {
     try {
-      await navigator.clipboard.writeText(legenda);
-      toast.success("Legenda copiada. Cole no Instagram.");
+      await navigator.clipboard.writeText(texto);
+      toast.success(aviso);
     } catch {
       toast.error("Não foi possível copiar. Selecione o texto e copie manualmente.");
     }
@@ -142,10 +151,11 @@ function Flyer({
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="font-black text-foreground">
-            Promoção publicada no site. Flyer pronto para o Instagram
+            Promoção publicada no site. Agora crie o flyer
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Baixe a imagem, copie a legenda e publique no seu Instagram.
+            Copie o prompt, cole no Gemini para criar a arte e depois publique no Instagram com a
+            legenda.
           </p>
         </div>
         <button
@@ -157,7 +167,28 @@ function Flyer({
           <X className="h-4 w-4" />
         </button>
       </div>
-      <div className="mt-4 grid gap-4 sm:grid-cols-[220px_1fr]">
+      <div className="mt-4">
+        <label htmlFor="prompt-gemini" className="text-sm font-semibold text-foreground">
+          Prompt para o Gemini
+        </label>
+        <textarea
+          id="prompt-gemini"
+          readOnly
+          value={prompt}
+          rows={9}
+          className={`${campo} mt-1 font-mono text-xs`}
+        />
+        <Button
+          className="mt-2"
+          onClick={() => void copiarTexto(prompt, "Prompt copiado. Cole no Gemini e peça o flyer.")}
+        >
+          <Copy aria-hidden="true" className="mr-1.5 h-4 w-4" /> Copiar prompt para o Gemini
+        </Button>
+      </div>
+      <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        Opção rápida sem Gemini
+      </p>
+      <div className="mt-2 grid gap-4 sm:grid-cols-[220px_1fr]">
         <canvas
           ref={ref}
           className="w-full rounded-xl border border-border"
@@ -169,7 +200,10 @@ function Flyer({
             <Button onClick={baixar}>
               <Download aria-hidden="true" className="mr-1.5 h-4 w-4" /> Baixar flyer
             </Button>
-            <Button variant="outline" onClick={() => void copiar()}>
+            <Button
+              variant="outline"
+              onClick={() => void copiarTexto(legenda, "Legenda copiada. Cole no Instagram.")}
+            >
               <Copy aria-hidden="true" className="mr-1.5 h-4 w-4" /> Copiar legenda
             </Button>
             <Button asChild variant="outline">
