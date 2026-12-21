@@ -44,8 +44,11 @@ import {
   estornarPedidoAdmin,
   excluirPedidoAdmin,
   obterPedidoAdmin,
+  reenviarNotaFiscalPedido,
   resolverCancelamento,
+  salvarNotaFiscalPedido,
 } from "@/lib/cancelamento.functions";
+import { documentoFiscalValido, formatarDocumentoFiscal, normalizarDocumentoFiscal } from "@/lib/documento-fiscal";
 
 export const Route = createFileRoute("/_authenticated/admin_/pedido/$numero")({
   staticData: { sitemap: false },
@@ -191,6 +194,8 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
   const cancelar = useServerFn(cancelarPedidoAdmin);
   const excluir = useServerFn(excluirPedidoAdmin);
   const estornar = useServerFn(estornarPedidoAdmin);
+  const salvarNota = useServerFn(salvarNotaFiscalPedido);
+  const reenviarNota = useServerFn(reenviarNotaFiscalPedido);
   const [estornando, setEstornando] = useState(false);
   const navigate = useNavigate();
   const [excluindo, setExcluindo] = useState(false);
@@ -201,6 +206,8 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
   const [observacao, setObservacao] = useState(pedido.fulfillment_note);
   const [motivo, setMotivo] = useState("");
   const [decisao, setDecisao] = useState<"approve" | "reject" | "cancel" | null>(null);
+  const [documentoFiscal, setDocumentoFiscal] = useState(pedido.customer_document);
+  const [numeroNotaFiscal, setNumeroNotaFiscal] = useState(pedido.invoice_number ?? "");
 
   async function invalidar() {
     await Promise.all([
@@ -265,11 +272,48 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
     },
   });
 
+  const alterouNota = normalizarDocumentoFiscal(documentoFiscal) !== pedido.customer_document
+    || numeroNotaFiscal.trim() !== (pedido.invoice_number ?? "");
+  const notaFiscalMutacao = useMutation({
+    mutationFn: () => salvarNota({
+      data: {
+        numero: pedido.numero,
+        documento: normalizarDocumentoFiscal(documentoFiscal),
+        numeroNota: numeroNotaFiscal.trim(),
+      },
+    }),
+    onSuccess: async ({ emailEnviado, registroEmailAtualizado, jaEnviado }) => {
+      await invalidar();
+      if (jaEnviado) {
+        toast.success("Os dados da nota fiscal já foram enviados ao cliente.");
+      } else if (emailEnviado && registroEmailAtualizado) {
+        toast.success("Nota fiscal salva e enviada ao e-mail do cliente.");
+      } else if (emailEnviado) {
+        toast.warning("O e-mail foi enviado, mas não foi possível registrar o envio. Confira antes de reenviar.");
+      } else {
+        toast.warning("Nota salva no pedido, mas o e-mail não foi enviado. Use o botão de reenvio.");
+      }
+    },
+    onError: (error) => toast.error(error.message),
+  });
+  const reenviarNotaMutacao = useMutation({
+    mutationFn: () => reenviarNota({ data: { numero: pedido.numero } }),
+    onSuccess: async ({ emailEnviado, registroEmailAtualizado }) => {
+      await invalidar();
+      if (emailEnviado && registroEmailAtualizado) toast.success("Nota fiscal enviada ao e-mail do cliente.");
+      else if (emailEnviado) toast.warning("O e-mail foi enviado, mas o status de envio não pôde ser atualizado.");
+      else toast.error("Não foi possível enviar o e-mail. Tente novamente.");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
   const ocupado =
     estornoMutacao.isPending ||
     andamento.isPending ||
     decisaoMutacao.isPending ||
-    exclusaoMutacao.isPending;
+    exclusaoMutacao.isPending ||
+    notaFiscalMutacao.isPending ||
+    reenviarNotaMutacao.isPending;
   const regraExclusao = adminPodeExcluirPedido(pedido);
   const editavel = podeEditarAndamento(pedido);
   const cancelado = pedido.cancellation_status === "cancelled";
@@ -532,6 +576,10 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
             {pedido.cliente.telefone && (
               <p className="mt-1 text-sm text-foreground">{pedido.cliente.telefone}</p>
             )}
+            <p className="mt-2 text-sm text-foreground">
+              <span className="text-muted-foreground">CPF/CNPJ:</span>{" "}
+              {pedido.customer_document ? formatarDocumentoFiscal(pedido.customer_document) : "Não informado"}
+            </p>
             <div className="mt-3 flex flex-wrap gap-2 print:hidden">
               {whatsapp && (
                 <Button
@@ -556,6 +604,66 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
                 </Button>
               )}
             </div>
+          </Cartao>
+
+          <Cartao titulo="Nota fiscal">
+            <p className="mb-3 text-xs text-muted-foreground">
+              Emita a nota pelo app NFF e informe aqui o CPF/CNPJ e o número. Os dados ficam visíveis no pedido do cliente e são enviados por e-mail.
+            </p>
+            <form
+              className="space-y-3"
+              onSubmit={(event) => {
+                event.preventDefault();
+                notaFiscalMutacao.mutate();
+              }}
+            >
+              <div>
+                <label htmlFor="documento-fiscal-admin" className="text-sm font-semibold">CPF ou CNPJ</label>
+                <input
+                  id="documento-fiscal-admin"
+                  type="text"
+                  maxLength={14}
+                  value={documentoFiscal}
+                  onChange={(event) => setDocumentoFiscal(normalizarDocumentoFiscal(event.target.value).slice(0, 14))}
+                  required
+                  aria-invalid={Boolean(documentoFiscal) && !documentoFiscalValido(documentoFiscal)}
+                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+                />
+              </div>
+              <div>
+                <label htmlFor="numero-nota-fiscal" className="text-sm font-semibold">Número da nota fiscal</label>
+                <input
+                  id="numero-nota-fiscal"
+                  type="text"
+                  maxLength={80}
+                  value={numeroNotaFiscal}
+                  onChange={(event) => setNumeroNotaFiscal(event.target.value)}
+                  required
+                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+                />
+              </div>
+              {pedido.invoice_email_sent_at && !alterouNota
+                ? <p className="text-xs font-medium text-whatsapp">E-mail enviado ao cliente.</p>
+                : <p className="text-xs text-muted-foreground">O e-mail será enviado ao salvar os dados.</p>}
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={ocupado || !alterouNota || !documentoFiscalValido(documentoFiscal) || !numeroNotaFiscal.trim()}
+              >
+                {notaFiscalMutacao.isPending ? "Salvando e enviando..." : "Salvar nota e enviar e-mail"}
+              </Button>
+              {pedido.invoice_number && pedido.customer_document && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  disabled={ocupado || alterouNota}
+                  onClick={() => reenviarNotaMutacao.mutate()}
+                >
+                  {reenviarNotaMutacao.isPending ? "Enviando..." : "Reenviar e-mail com os dados salvos"}
+                </Button>
+              )}
+            </form>
           </Cartao>
 
           <Cartao titulo={retirada ? "Retirada" : "Entrega"}>

@@ -14,6 +14,7 @@ import {
 } from "@/lib/cart";
 import { cadastroParaPedidoCompleto, ENDERECO_RETIRADA, ORIENTACAO_RETIRADA, type ModalidadeEntrega } from "@/lib/entrega";
 import { brl } from "@/lib/pricing";
+import { documentoFiscalValido, normalizarDocumentoFiscal } from "@/lib/documento-fiscal";
 import { useCatalog } from "@/lib/catalog";
 import { getProductPhotos } from "@/data/productPhotos";
 import { CatalogImage } from "@/components/site/CatalogImage";
@@ -81,6 +82,7 @@ function Checkout() {
   const [freteId, setFreteId] = useState<string | null>(null);
   const [cotando, setCotando] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [documentoFiscal, setDocumentoFiscal] = useState("");
 
   const cotar = useServerFn(calcularFrete);
   const criar = useServerFn(criarPedido);
@@ -126,6 +128,10 @@ function Checkout() {
 
   async function finalizar() {
     if (!healthy) { toast.error("Não foi possível confirmar os preços. Conecte-se e tente novamente."); return; }
+    if (!documentoFiscalValido(documentoFiscal)) {
+      toast.error("Informe um CPF ou CNPJ válido para emitir a nota fiscal.");
+      return;
+    }
     setEnviando(true);
 
     try {
@@ -134,6 +140,7 @@ function Checkout() {
           itens: normalizarItens(items),
           freteId: modalidade === "retirada" ? null : freteId,
           modalidade,
+          documentoFiscal: normalizarDocumentoFiscal(documentoFiscal),
         },
       });
 
@@ -321,6 +328,29 @@ function Checkout() {
                     )}
                 </div>
               )}
+              <div className="mt-5 border-t border-border pt-4">
+                <label htmlFor="documento-fiscal" className="text-sm font-semibold text-foreground">
+                  CPF ou CNPJ para a nota fiscal <span className="text-destructive">*</span>
+                </label>
+                <input
+                  id="documento-fiscal"
+                  type="text"
+                  autoComplete="off"
+                  maxLength={18}
+                  value={documentoFiscal}
+                  onChange={(event) => setDocumentoFiscal(normalizarDocumentoFiscal(event.target.value).slice(0, 14))}
+                  placeholder="000.000.000-00 ou 00.000.000/0000-00"
+                  aria-invalid={Boolean(documentoFiscal) && !documentoFiscalValido(documentoFiscal)}
+                  required
+                  className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-accent"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Obrigatório para emitir a nota fiscal do pedido.
+                </p>
+                {documentoFiscal && !documentoFiscalValido(documentoFiscal) && (
+                  <p className="mt-1 text-xs text-destructive">Confira o CPF ou CNPJ informado.</p>
+                )}
+              </div>
           </div>
         </section>
 
@@ -375,7 +405,8 @@ function Checkout() {
             disabled={
               enviando ||
               !perfil ||
-              !cadastroParaPedidoCompleto(perfil, modalidade)
+              !cadastroParaPedidoCompleto(perfil, modalidade) ||
+              !documentoFiscalValido(documentoFiscal)
             }
             onClick={finalizar}
             className="mt-5 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-50"

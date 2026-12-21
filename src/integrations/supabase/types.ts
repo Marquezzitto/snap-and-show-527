@@ -93,6 +93,7 @@ export type Database = {
           cancellation_stock_restored_at: string | null
           cliente: NonNullable<Json>
           created_at: string
+          customer_document: string
           customer_hidden: boolean
           email_enviado: boolean
           frete: number | null
@@ -100,6 +101,8 @@ export type Database = {
           fulfillment_note: string
           fulfillment_status: string
           id: string
+          invoice_email_sent_at: string | null
+          invoice_number: string | null
           itens: NonNullable<Json>
           mp_payment_id: string | null
           mp_preference_id: string | null
@@ -120,6 +123,7 @@ export type Database = {
           cancellation_stock_restored_at?: string | null
           cliente: NonNullable<Json>
           created_at?: string
+          customer_document?: string
           customer_hidden?: boolean
           email_enviado?: boolean
           frete?: number | null
@@ -127,6 +131,8 @@ export type Database = {
           fulfillment_note?: string
           fulfillment_status?: string
           id?: string
+          invoice_email_sent_at?: string | null
+          invoice_number?: string | null
           itens: NonNullable<Json>
           mp_payment_id?: string | null
           mp_preference_id?: string | null
@@ -146,6 +152,7 @@ export type Database = {
           cancellation_stock_restored_at?: string | null
           cliente?: NonNullable<Json>
           created_at?: string
+          customer_document?: string
           customer_hidden?: boolean
           email_enviado?: boolean
           frete?: number | null
@@ -153,6 +160,8 @@ export type Database = {
           fulfillment_note?: string
           fulfillment_status?: string
           id?: string
+          invoice_email_sent_at?: string | null
+          invoice_number?: string | null
           itens?: NonNullable<Json>
           mp_payment_id?: string | null
           mp_preference_id?: string | null
@@ -325,6 +334,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_mark_order_invoice_emailed: {
+        Args: { _invoice_number: string; _numero: string }
+        Returns: boolean
+      }
+      admin_set_order_invoice: {
+        Args: { _customer_document: string; _invoice_number: string; _numero: string }
+        Returns: boolean
+      }
       admin_cancel_order: {
         Args: { _numero: string; _reason: string }
         Returns: string

@@ -6,6 +6,7 @@ import { brl } from "@/lib/pricing";
 import { precoComPromocao } from "@/lib/promocoes";
 import { cotarFrete } from "./frete.server";
 import { enviarEmailLoja, esc } from "./email.server";
+import { documentoFiscalValido, normalizarDocumentoFiscal } from "./documento-fiscal";
 
 import { cadastroParaPedidoCompleto, resolverFretePedido, ENDERECO_RETIRADA, ORIENTACAO_RETIRADA } from "./entrega";
 
@@ -114,6 +115,7 @@ export const criarPedido = createServerFn({ method: "POST" })
         itens: itensSchema,
         freteId: z.string().max(20).nullable(),
         modalidade: z.enum(["entrega", "retirada"]).default("entrega"),
+        documentoFiscal: z.string().trim().min(11).max(14).refine(documentoFiscalValido, "Informe um CPF ou CNPJ válido."),
       })
       .parse(d),
   )
@@ -207,6 +209,7 @@ export const criarPedido = createServerFn({ method: "POST" })
         numero,
         user_id: context.userId,
         cliente,
+        customer_document: normalizarDocumentoFiscal(data.documentoFiscal),
         itens: linhas,
         subtotal,
         frete,
@@ -251,6 +254,7 @@ export const criarPedido = createServerFn({ method: "POST" })
         <b>Cliente:</b> ${esc(cliente.nome)}<br>
         <b>E-mail:</b> ${esc(cliente.email)}<br>
         <b>Telefone:</b> ${esc(cliente.telefone)}<br>
+        <b>CPF/CNPJ:</b> ${esc(normalizarDocumentoFiscal(data.documentoFiscal))}<br>
         <b>${data.modalidade === "retirada" ? "Local de retirada" : "Endereço"}:</b> ${esc(cliente.endereco)}
       </p>
 
