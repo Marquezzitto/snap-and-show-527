@@ -32,6 +32,7 @@ import {
 import { pagamentoPodeSerIniciado } from "@/lib/pagamento";
 import { ENDERECO_RETIRADA, SERVICO_RETIRADA, ORIENTACAO_RETIRADA } from "@/lib/entrega";
 import { brl } from "@/lib/pricing";
+import { formatarDocumentoFiscal } from "@/lib/documento-fiscal";
 import { rotuloAndamento, type ItemPedido } from "@/lib/andamento";
 import { OrderItems } from "@/components/site/OrderItems";
 
@@ -61,6 +62,8 @@ type PedidoDetalhe = {
   customer_hidden: boolean;
   fulfillment_status: string;
   fulfillment_note: string;
+  customer_document: string;
+  invoice_number: string | null;
   itens: ItemPedido[];
 };
 
@@ -206,6 +209,15 @@ function Confirmacao() {
               <div className="mt-2 flex justify-between gap-4 text-sm">
                 <span className="text-muted-foreground">Total do pedido</span>
                 <span className="font-semibold text-foreground">{brl(pedido.total)}</span>
+              </div>
+              <div className="mt-4 border-t border-border pt-4">
+                <h2 className="text-sm font-semibold text-foreground">Nota fiscal</h2>
+                {pedido.invoice_number ? (
+                  <dl className="mt-2 space-y-1 text-sm">
+                    <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Número</dt><dd className="font-semibold text-foreground">{pedido.invoice_number}</dd></div>
+                    <div className="flex justify-between gap-4"><dt className="text-muted-foreground">CPF/CNPJ</dt><dd className="font-semibold text-foreground">{formatarDocumentoFiscal(pedido.customer_document)}</dd></div>
+                  </dl>
+                ) : <p className="mt-1 text-xs text-muted-foreground">A nota fiscal será exibida aqui quando a loja a registrar.</p>}
               </div>
               {pedido.payment_status === "paid" && !cancelado && <div className="mt-4 border-t border-border pt-4"><p className="text-xs text-muted-foreground">Andamento do pedido</p><p className="mt-1 font-bold text-accent">{rotuloAndamento(pedido.fulfillment_status)}</p></div>}
               {pedido.fulfillment_note && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-muted-foreground">{pedido.fulfillment_note}</p>}

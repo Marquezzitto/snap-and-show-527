@@ -43,7 +43,7 @@ export const obterPedido = createServerFn({ method: "GET" })
     const { data: pedido, error } = await context.supabase
       .from("orders")
       .select(
-        "numero, total, frete, frete_servico, payment_status, paid_at, created_at, cancellation_status, cancellation_reason, cancellation_requested_at, cancellation_decided_at, customer_hidden, fulfillment_status, fulfillment_note, itens",
+        "numero, total, frete, frete_servico, payment_status, paid_at, created_at, cancellation_status, cancellation_reason, cancellation_requested_at, cancellation_decided_at, customer_hidden, fulfillment_status, fulfillment_note, customer_document, invoice_number, itens",
       )
       .eq("numero", data.numero)
       .eq("user_id", context.userId)
