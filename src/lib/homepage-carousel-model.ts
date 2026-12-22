@@ -25,3 +25,23 @@ export function completarSlides(slides: HomepageSlide[], defaults: HomepageSlide
   }
   return result;
 }
+
+export const MAX_SLIDES = 5;
+
+/**
+ * Coloca uma nova imagem no começo do carrossel. Se já houver 5, tira antes os espaços
+ * preenchidos automaticamente com fotos do catálogo (ids "default-"). Devolve null se os 5
+ * lugares já forem imagens escolhidas pelo administrador.
+ */
+export function abrirVaga(slides: HomepageSlide[], nova: HomepageSlide): HomepageSlide[] | null {
+  const resto = [...slides];
+  while (resto.length >= MAX_SLIDES) {
+    let i = -1;
+    resto.forEach((s, idx) => {
+      if (s.id.startsWith("default-")) i = idx;
+    });
+    if (i < 0) return null;
+    resto.splice(i, 1);
+  }
+  return [nova, ...resto];
+}

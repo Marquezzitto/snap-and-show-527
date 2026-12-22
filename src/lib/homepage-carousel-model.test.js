@@ -24,3 +24,18 @@ test("editing preserves a saved banner even when its product is hidden", () => {
   const defaults = Array.from({ length: 5 }, (_, i) => ({ id: `d${i}`, productId: `p${i}`, imagePath: "" }));
   expect(completarSlides([hidden], defaults)[0]).toEqual(hidden);
 });
+describe("abrirVaga", () => {
+  const s = (id) => ({ id, productId: "p", imagePath: "" });
+  test("tira foto automática do catálogo para dar lugar à nova arte", async () => {
+    const { abrirVaga } = await import("./homepage-carousel-model");
+    const cheio = ["a", "default-1", "default-2", "b", "default-3"].map(s);
+    const r = abrirVaga(cheio, s("nova"));
+    expect(r.length).toBe(5);
+    expect(r[0].id).toBe("nova");
+    expect(r.some((x) => x.id === "a") && r.some((x) => x.id === "b")).toBe(true);
+  });
+  test("recusa quando os 5 lugares já são do administrador", async () => {
+    const { abrirVaga } = await import("./homepage-carousel-model");
+    expect(abrirVaga(["a", "b", "c", "d", "e"].map(s), s("nova"))).toBeNull();
+  });
+});

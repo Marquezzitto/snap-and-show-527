@@ -38,6 +38,11 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
                 Estoque
               </Link>
             )}
+            {isAdmin && (
+              <Link to="/admin/promocoes" className="rounded-lg px-3 py-2 font-semibold text-accent hover:text-foreground">
+                Promoções
+              </Link>
+            )}
             {user && (
               <Link to="/pedidos" aria-label="Meus pedidos" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }}>
                 <Package className="h-4 w-4" />

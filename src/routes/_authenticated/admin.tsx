@@ -7,8 +7,6 @@ import { useEstoque, useIsAdmin } from "@/lib/estoque";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { useCatalog } from "@/lib/catalog";
 import { ProductEditor } from "@/components/site/ProductEditor";
-import { AdminPromocoes } from "@/components/site/AdminPromocoes";
-import { AdminBrindes } from "@/components/site/AdminBrindes";
 import { HomepageCarouselEditor } from "@/components/site/HomepageCarouselEditor";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -164,8 +162,11 @@ function Admin() {
           <p className="mt-2 text-sm text-muted-foreground">Os itens, etapas de entrega, cancelamentos e notas fiscais estão na aba Meus pedidos.</p>
           <Link to="/pedidos" className="mt-3 inline-block font-semibold text-accent">Abrir Meus pedidos</Link>
         </div>
-        <div className="mb-6"><AdminPromocoes /></div>
-        <div className="mb-6"><AdminBrindes /></div>
+        <div className="mb-6 rounded-2xl border border-border bg-card p-5">
+          <h2 className="text-xl font-bold">Promoções</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Promoção de preço, 2 por 1, edição e prompts das artes ficam na aba Promoções.</p>
+          <Link to="/admin/promocoes" className="mt-3 inline-block font-semibold text-accent">Abrir Promoções</Link>
+        </div>
         <HomepageCarouselEditor />
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>

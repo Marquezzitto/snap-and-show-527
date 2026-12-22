@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { BANNER_BUCKET, useHomepageCarousel } from "@/lib/homepage-carousel";
-import { moveSlide, type HomepageSlide } from "@/lib/homepage-carousel-model";
+import { abrirVaga, moveSlide, type HomepageSlide } from "@/lib/homepage-carousel-model";
+import { prepararImagem } from "@/lib/imagem";
 import { getProductPhotos } from "@/data/productPhotos";
 import { BannerImage } from "./HomepageCarousel";
 import {
@@ -49,8 +50,20 @@ export function HomepageCarouselEditor() {
       toast.error("Selecione um produto para vincular à imagem.");
       return;
     }
-    if (await persist([...slides, { id: crypto.randomUUID(), productId, imagePath: url }]))
-      setLink("");
+    const next = abrirVaga(slides, { id: crypto.randomUUID(), productId, imagePath: url });
+    if (!next) {
+      toast.error("O carrossel já tem 5 imagens. Exclua uma para adicionar outra.");
+      return;
+    }
+    if (await persist(next)) setLink("");
+  }
+  async function usarFotoDoProduto() {
+    const next = abrirVaga(slides, { id: crypto.randomUUID(), productId, imagePath: "" });
+    if (!next) {
+      toast.error("O carrossel já tem 5 imagens. Exclua uma para adicionar outra.");
+      return;
+    }
+    await persist(next);
   }
   async function copiarPrompt() {
     try {
@@ -60,20 +73,27 @@ export function HomepageCarouselEditor() {
       toast.error("Não foi possível copiar. Selecione o texto e copie manualmente.");
     }
   }
-  async function upload(file: File | undefined, replacing?: string) {
-    if (!file) return;
-    if (
-      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-      file.size > 5 * 1024 * 1024
-    ) {
-      toast.error("Use JPG, PNG ou WebP de até 5 MB.");
+  async function upload(original: File | undefined, replacing?: string) {
+    if (!original) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(original.type)) {
+      toast.error("Use uma imagem JPG, PNG ou WebP.");
       return;
     }
     if (!replacing && !products.some((p) => p.id === productId)) {
       toast.error("Selecione um produto para vincular à imagem.");
       return;
     }
+    if (!replacing && !abrirVaga(slides, { id: "x", productId, imagePath: "" })) {
+      toast.error("O carrossel já tem 5 imagens. Exclua uma para adicionar outra.");
+      return;
+    }
     setBusy(true);
+    const file = await prepararImagem(original);
+    if (!file) {
+      setBusy(false);
+      toast.error("Não consegui reduzir a imagem para 5 MB. Escolha uma imagem menor.");
+      return;
+    }
     const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
     const path = `${crypto.randomUUID()}.${ext}`;
     try {
@@ -84,7 +104,8 @@ export function HomepageCarouselEditor() {
       const old = slides.find((s) => s.id === replacing);
       const next = replacing
         ? slides.map((s) => (s.id === replacing ? { ...s, imagePath: path } : s))
-        : [...slides, { id: crypto.randomUUID(), productId, imagePath: path }];
+        : abrirVaga(slides, { id: crypto.randomUUID(), productId, imagePath: path });
+      if (!next) throw new Error("carrossel cheio");
       try {
         await save(next);
       } catch (err) {
@@ -114,9 +135,9 @@ export function HomepageCarouselEditor() {
       <h2 id="carousel-editor-title" className="text-xl font-bold">
         Carrossel da página inicial
       </h2>
-      <div className="mt-4 flex flex-wrap items-end gap-3">
-        <label className="min-w-0 flex-1 text-sm font-medium">
-          Produto vinculado
+      <div className="mt-4 space-y-4 rounded-md border border-border bg-card p-4">
+        <label className="block text-sm font-medium">
+          1. Escolha o produto que a imagem vai abrir
           <select
             aria-label="Produto para adicionar ao carrossel"
             value={productId}
@@ -132,50 +153,55 @@ export function HomepageCarouselEditor() {
             ))}
           </select>
         </label>
-        <Button
-          disabled={!productId || busy || loading || error || slides.length >= 5}
-          variant="outline"
-          onClick={() =>
-            void persist([...slides, { id: crypto.randomUUID(), productId, imagePath: "" }])
-          }
-        >
-          Usar foto do produto
-        </Button>
-        <Button
-          disabled={!productId || busy || loading || error || slides.length >= 5}
-          onClick={() => fileRef.current?.click()}
-        >
-          <ImagePlus className="h-4 w-4" />
-          Adicionar imagem
-        </Button>
-      </div>
-      <p className="mt-2 text-xs text-muted-foreground">
-        5 fotos · use “Trocar imagem” para personalizar cada foto · espaços vazios usam fotos do
-        catálogo. JPG, PNG ou WebP · até 5 MB · medida da arte: {MEDIDAS_ARTE.carrossel.largura} ×{" "}
-        {MEDIDAS_ARTE.carrossel.altura} px
-      </p>
-      <div className="mt-3 flex flex-wrap items-end gap-3">
-        <label className="min-w-0 flex-1 text-sm font-medium">
-          Ou cole o link da imagem
-          <input
-            type="url"
-            inputMode="url"
-            aria-label="Link da imagem do carrossel"
-            placeholder="https://..."
-            value={link}
-            onChange={(e) => setLink(e.target.value)}
-            disabled={busy || loading || error}
-            className="mt-1 block w-full rounded-md border border-border bg-secondary p-2 text-sm"
-          />
-        </label>
-        <Button
-          variant="outline"
-          disabled={!link.trim() || !productId || busy || loading || error || slides.length >= 5}
-          onClick={() => void adicionarLink()}
-        >
-          <Link2 className="h-4 w-4" />
-          Usar link
-        </Button>
+        <div>
+          <p className="text-sm font-medium">2. Escolha a imagem</p>
+          <div className="mt-2 flex flex-wrap gap-3">
+            <Button
+              disabled={!productId || busy || loading || error}
+              onClick={() => fileRef.current?.click()}
+            >
+              <ImagePlus className="h-4 w-4" />
+              Carregar do meu celular ou computador
+            </Button>
+            <Button
+              disabled={!productId || busy || loading || error}
+              variant="outline"
+              onClick={() => void usarFotoDoProduto()}
+            >
+              Usar a foto do produto
+            </Button>
+          </div>
+          <div className="mt-3 flex flex-wrap items-end gap-3">
+            <label className="min-w-0 flex-1 text-sm font-medium">
+              Ou cole o link da imagem
+              <input
+                type="url"
+                inputMode="url"
+                aria-label="Link da imagem do carrossel"
+                placeholder="https://..."
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                disabled={busy || loading || error}
+                className="mt-1 block w-full rounded-md border border-border bg-secondary p-2 text-sm"
+              />
+            </label>
+            <Button
+              variant="outline"
+              disabled={!link.trim() || !productId || busy || loading || error}
+              onClick={() => void adicionarLink()}
+            >
+              <Link2 className="h-4 w-4" />
+              Usar link
+            </Button>
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          No celular, o botão abre a galeria de fotos; no computador, abre as suas pastas. JPG, PNG
+          ou WebP. Fotos acima de 5 MB são reduzidas automaticamente. Medida da arte:{" "}
+          {MEDIDAS_ARTE.carrossel.largura} × {MEDIDAS_ARTE.carrossel.altura} px. A nova imagem entra
+          no começo do carrossel (máximo de 5); use as setas para mudar a ordem e “Trocar imagem”
+          para trocar a foto de um item.
+        </p>
       </div>
       <div className="mt-4 rounded-md border border-border bg-card p-4">
         <h3 className="text-sm font-bold">Medidas para pedir a arte à IA</h3>
