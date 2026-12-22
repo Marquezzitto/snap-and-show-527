@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Copy, Trash2, X } from "lucide-react";
+import { Copy, Pencil, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCatalog } from "@/lib/catalog";
 import { useEstoque } from "@/lib/estoque";
 import {
   brindeAtivo,
+  dataParaCampo,
   fimDoDia,
   promptFlyerBrinde,
   textoBrinde,
   type Brinde,
 } from "@/lib/promocoes";
 import { Button } from "@/components/ui/button";
+import { PromptDialog } from "./PromptDialog";
 
 type Linha = { id: string; nome: string; brindeId: string; brindeCor: string };
 
@@ -30,6 +32,13 @@ export function AdminBrindes() {
   const [salvando, setSalvando] = useState(false);
   const [lista, setLista] = useState<Brinde[]>([]);
   const [prompt, setPrompt] = useState("");
+  const [edicao, setEdicao] = useState<{
+    id: string;
+    brindeId: string;
+    cor: string;
+    extra: string;
+    fim: string;
+  } | null>(null);
 
   async function carregar() {
     const { data, error } = await supabase
@@ -107,6 +116,45 @@ export function AdminBrindes() {
     );
     setLinhas([]);
     setFim("");
+    await Promise.all([carregar(), refresh()]);
+  }
+
+  function editar(r: Brinde) {
+    setEdicao({
+      id: r.product_id,
+      brindeId: r.brinde_product_id,
+      cor: r.brinde_cor,
+      extra: r.brinde_extra,
+      fim: dataParaCampo(r.ends_at),
+    });
+  }
+  async function salvarEdicao() {
+    if (!edicao) return;
+    if (!edicao.brindeId || edicao.brindeId === edicao.id) {
+      toast.error("Escolha um brinde diferente do produto da promoção.");
+      return;
+    }
+    if (edicao.fim === "" || edicao.fim < hoje) {
+      toast.error("Escolha uma data de fim a partir de hoje.");
+      return;
+    }
+    setSalvando(true);
+    const { error } = await supabase
+      .from("promocoes_brinde")
+      .update({
+        brinde_product_id: edicao.brindeId,
+        brinde_cor: edicao.cor,
+        brinde_extra: edicao.extra.trim(),
+        ends_at: fimDoDia(edicao.fim),
+      })
+      .eq("product_id", edicao.id);
+    setSalvando(false);
+    if (error) {
+      toast.error("Não foi possível salvar a alteração do 2 por 1.");
+      return;
+    }
+    toast.success("2 por 1 atualizado no site.");
+    setEdicao(null);
     await Promise.all([carregar(), refresh()]);
   }
 
@@ -295,18 +343,13 @@ export function AdminBrindes() {
         <div className="mt-5 rounded-2xl border border-accent/40 bg-card p-5">
           <h3 className="font-black text-foreground">2 por 1 no ar. Agora crie o flyer</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Copie o prompt, cole no Gemini e peça a arte do post e do story.
+            Clique em "Ver prompt", copie e cole no Gemini. O prompt também fica salvo no botão "Ver
+            prompt" de cada 2 por 1 cadastrado.
           </p>
-          <textarea
-            readOnly
-            value={prompt}
-            rows={10}
-            aria-label="Prompt para o Gemini"
-            className={`${campo} mt-3 font-mono text-xs`}
-          />
-          <div className="mt-2 flex gap-2">
-            <Button onClick={() => void copiar()}>
-              <Copy aria-hidden="true" className="mr-1.5 h-4 w-4" /> Copiar prompt para o Gemini
+          <div className="mt-3 flex flex-wrap gap-2">
+            <PromptDialog prompt={prompt} variant="default" />
+            <Button variant="outline" onClick={() => void copiar()}>
+              <Copy aria-hidden="true" className="mr-1.5 h-4 w-4" /> Copiar prompt
             </Button>
             <Button variant="outline" onClick={() => setPrompt("")}>
               Fechar
@@ -337,15 +380,106 @@ export function AdminBrindes() {
                   })}
                 </p>
               </div>
-              <Button
-                size="sm"
-                variant="outline"
-                className="text-destructive"
-                onClick={() => void encerrar(r.product_id)}
-              >
-                <Trash2 aria-hidden="true" className="mr-1.5 h-4 w-4" />{" "}
-                {brindeAtivo(r) ? "Encerrar" : "Remover"}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <PromptDialog
+                  prompt={promptFlyerBrinde(
+                    [
+                      {
+                        nome: nomeDe(r.product_id),
+                        brinde: textoBrinde(nomeDe(r.brinde_product_id), r),
+                      },
+                    ],
+                    r.ends_at,
+                  )}
+                />
+                <Button size="sm" variant="outline" onClick={() => editar(r)}>
+                  <Pencil aria-hidden="true" className="mr-1.5 h-4 w-4" /> Editar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-destructive"
+                  onClick={() => void encerrar(r.product_id)}
+                >
+                  <Trash2 aria-hidden="true" className="mr-1.5 h-4 w-4" />{" "}
+                  {brindeAtivo(r) ? "Encerrar" : "Remover"}
+                </Button>
+              </div>
+              {edicao?.id === r.product_id && (
+                <div className="grid w-full gap-2 border-t border-border pt-3 sm:grid-cols-2">
+                  <label className="text-xs font-medium text-foreground">
+                    Brinde
+                    <select
+                      value={edicao.brindeId}
+                      onChange={(e) => setEdicao({ ...edicao, brindeId: e.target.value, cor: "" })}
+                      className={`${campo} mt-1`}
+                    >
+                      {products
+                        .filter((p) => p.id !== r.product_id)
+                        .map((p) => {
+                          const q = estoqueDe(p.id);
+                          return (
+                            <option
+                              key={p.id}
+                              value={p.id}
+                              disabled={q !== undefined && q <= 0 && p.id !== r.brinde_product_id}
+                            >
+                              {p.nome}
+                              {q !== undefined ? ` (estoque: ${q})` : ""}
+                            </option>
+                          );
+                        })}
+                    </select>
+                  </label>
+                  {(products.find((p) => p.id === edicao.brindeId)?.cores.length ?? 0) > 0 && (
+                    <label className="text-xs font-medium text-foreground">
+                      Cor do brinde
+                      <select
+                        value={edicao.cor}
+                        onChange={(e) => setEdicao({ ...edicao, cor: e.target.value })}
+                        className={`${campo} mt-1`}
+                      >
+                        <option value="">Qualquer cor</option>
+                        {products
+                          .find((p) => p.id === edicao.brindeId)
+                          ?.cores.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  )}
+                  <label className="text-xs font-medium text-foreground">
+                    Brinde extra (opcional)
+                    <input
+                      value={edicao.extra}
+                      maxLength={120}
+                      onChange={(e) => setEdicao({ ...edicao, extra: e.target.value })}
+                      placeholder="Ex.: 2 pulseiras de silicone"
+                      className={`${campo} mt-1`}
+                    />
+                  </label>
+                  <label className="text-xs font-medium text-foreground">
+                    Vale até (inclusive)
+                    <input
+                      type="date"
+                      min={hoje}
+                      value={edicao.fim}
+                      onChange={(e) => setEdicao({ ...edicao, fim: e.target.value })}
+                      className={`${campo} mt-1`}
+                    />
+                  </label>
+                  <div className="flex gap-2 sm:col-span-2">
+                    <Button size="sm" disabled={salvando} onClick={() => void salvarEdicao()}>
+                      {salvando ? "Salvando..." : "Salvar alterações"}
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setEdicao(null)}>
+                      Cancelar
+                    </Button>
+                  </div>
+                </div>
+              )}
             </li>
           ))}
         </ul>

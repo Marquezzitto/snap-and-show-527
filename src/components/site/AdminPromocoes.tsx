@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Copy, Download, ExternalLink, Trash2, X } from "lucide-react";
+import { Copy, Download, ExternalLink, Pencil, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCatalog } from "@/lib/catalog";
 import { brl } from "@/lib/pricing";
 import {
+  dataParaCampo,
   descontoPercentual,
   fimDoDia,
   legendaPromocao,
@@ -13,6 +14,7 @@ import {
   type Promocao,
 } from "@/lib/promocoes";
 import { Button } from "@/components/ui/button";
+import { PromptDialog } from "./PromptDialog";
 
 type Linha = { id: string; nome: string; normal: number; valor: string };
 type ItemFlyer = { id: string; nome: string; original: number; promocional: number };
@@ -154,8 +156,9 @@ function Flyer({
             Promoção publicada no site. Agora crie o flyer
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Copie o prompt, cole no Gemini para criar a arte e depois publique no Instagram com a
-            legenda.
+            Clique em "Ver prompt", copie, cole no Gemini para criar a arte e depois publique no
+            Instagram com a legenda. O prompt também fica salvo no botão "Ver prompt" de cada
+            promoção cadastrada.
           </p>
         </div>
         <button
@@ -167,22 +170,13 @@ function Flyer({
           <X className="h-4 w-4" />
         </button>
       </div>
-      <div className="mt-4">
-        <label htmlFor="prompt-gemini" className="text-sm font-semibold text-foreground">
-          Prompt para o Gemini
-        </label>
-        <textarea
-          id="prompt-gemini"
-          readOnly
-          value={prompt}
-          rows={9}
-          className={`${campo} mt-1 font-mono text-xs`}
-        />
+      <div className="mt-4 flex flex-wrap gap-2">
+        <PromptDialog prompt={prompt} variant="default" />
         <Button
-          className="mt-2"
+          variant="outline"
           onClick={() => void copiarTexto(prompt, "Prompt copiado. Cole no Gemini e peça o flyer.")}
         >
-          <Copy aria-hidden="true" className="mr-1.5 h-4 w-4" /> Copiar prompt para o Gemini
+          <Copy aria-hidden="true" className="mr-1.5 h-4 w-4" /> Copiar prompt
         </Button>
       </div>
       <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -226,6 +220,7 @@ export function AdminPromocoes() {
   const [salvando, setSalvando] = useState(false);
   const [lista, setLista] = useState<Promocao[]>([]);
   const [erroLista, setErroLista] = useState(false);
+  const [edicao, setEdicao] = useState<{ id: string; valor: string; fim: string } | null>(null);
   const [flyer, setFlyer] = useState<{ itens: ItemFlyer[]; fim: string } | null>(null);
 
   async function carregar() {
@@ -309,6 +304,39 @@ export function AdminPromocoes() {
     });
     setLinhas([]);
     setFim("");
+    await Promise.all([carregar(), refresh()]);
+  }
+
+  function editar(r: Promocao) {
+    setEdicao({
+      id: r.product_id,
+      valor: String(Number(r.preco_promocional)).replace(".", ","),
+      fim: dataParaCampo(r.ends_at),
+    });
+  }
+  async function salvarEdicao(r: Promocao) {
+    if (!edicao) return;
+    const valor = Number(edicao.valor.replace(",", "."));
+    if (!Number.isFinite(valor) || valor <= 0 || valor >= Number(r.preco_original)) {
+      toast.error(`Use um valor menor que ${brl(Number(r.preco_original))}.`);
+      return;
+    }
+    if (edicao.fim === "" || edicao.fim < hoje) {
+      toast.error("Escolha uma data de fim a partir de hoje.");
+      return;
+    }
+    setSalvando(true);
+    const { error } = await supabase
+      .from("promocoes")
+      .update({ preco_promocional: valor, ends_at: fimDoDia(edicao.fim) })
+      .eq("product_id", r.product_id);
+    setSalvando(false);
+    if (error) {
+      toast.error("Não foi possível salvar a alteração da promoção.");
+      return;
+    }
+    toast.success("Promoção atualizada no site.");
+    setEdicao(null);
     await Promise.all([carregar(), refresh()]);
   }
 
@@ -473,15 +501,63 @@ export function AdminPromocoes() {
                   })}
                 </p>
               </div>
-              <Button
-                size="sm"
-                variant="outline"
-                className="text-destructive"
-                onClick={() => void encerrar(r.product_id)}
-              >
-                <Trash2 aria-hidden="true" className="mr-1.5 h-4 w-4" />{" "}
-                {promocaoAtiva(r) ? "Encerrar" : "Remover"}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <PromptDialog
+                  prompt={promptFlyerGemini(
+                    [
+                      {
+                        nome: nomeDe(r.product_id),
+                        original: Number(r.preco_original),
+                        promocional: Number(r.preco_promocional),
+                      },
+                    ],
+                    r.ends_at,
+                  )}
+                />
+                <Button size="sm" variant="outline" onClick={() => editar(r)}>
+                  <Pencil aria-hidden="true" className="mr-1.5 h-4 w-4" /> Editar
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-destructive"
+                  onClick={() => void encerrar(r.product_id)}
+                >
+                  <Trash2 aria-hidden="true" className="mr-1.5 h-4 w-4" />{" "}
+                  {promocaoAtiva(r) ? "Encerrar" : "Remover"}
+                </Button>
+              </div>
+              {edicao?.id === r.product_id && (
+                <div className="grid w-full gap-2 border-t border-border pt-3 sm:grid-cols-[auto_auto_1fr] sm:items-end">
+                  <label className="text-xs font-medium text-foreground">
+                    Preço promocional
+                    <input
+                      inputMode="decimal"
+                      value={edicao.valor}
+                      onChange={(e) => setEdicao({ ...edicao, valor: e.target.value })}
+                      className={`${campo} mt-1 sm:w-40`}
+                    />
+                  </label>
+                  <label className="text-xs font-medium text-foreground">
+                    Vale até (inclusive)
+                    <input
+                      type="date"
+                      min={hoje}
+                      value={edicao.fim}
+                      onChange={(e) => setEdicao({ ...edicao, fim: e.target.value })}
+                      className={`${campo} mt-1 sm:w-48`}
+                    />
+                  </label>
+                  <div className="flex gap-2">
+                    <Button size="sm" disabled={salvando} onClick={() => void salvarEdicao(r)}>
+                      {salvando ? "Salvando..." : "Salvar alterações"}
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => setEdicao(null)}>
+                      Cancelar
+                    </Button>
+                  </div>
+                </div>
+              )}
             </li>
           ))}
         </ul>

@@ -38,6 +38,11 @@ export function fimDoDia(dataIso: string): string {
   return new Date(`${dataIso}T23:59:59-03:00`).toISOString();
 }
 
+/** Data (AAAA-MM-DD, horário de Brasília) de um instante, para campos de data. */
+export function dataParaCampo(iso: string): string {
+  return new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+}
+
 export function legendaPromocao(
   itens: { nome: string; original: number; promocional: number; id: string }[],
   fim: string,
