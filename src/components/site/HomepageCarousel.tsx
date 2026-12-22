@@ -129,7 +129,7 @@ export function HomepageCarousel() {
         ];
       }),
       { kind: "natal", id: "natal" },
-      ...visible.flatMap((s) => {
+      ...visible.flatMap((s): Slide[] => {
         // Arte sem produto vinculado: abre a lista de produtos da página.
         if (s.productId === "") {
           return s.imagePath ? [{ kind: "arte" as const, id: s.id, imagePath: s.imagePath }] : [];
