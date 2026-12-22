@@ -49,7 +49,7 @@ export function useHomepageCarousel() {
   const visibleSlides = completarSlides(
     slides.filter(
       (slide) =>
-        products.some((p) => p.id === slide.productId) &&
+        (slide.productId === "" || products.some((p) => p.id === slide.productId)) &&
         // A arte de uma promoção só aparece enquanto a promoção (preço ou 2 por 1) está ativa.
         (!slide.promo ||
           promocaoAtiva(promocoes[slide.productId]) ||

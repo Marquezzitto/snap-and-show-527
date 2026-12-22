@@ -70,6 +70,7 @@ type Slide =
       fallback?: string | undefined;
     }
   | { kind: "promo"; id: string; product: Produto; fim: string; fallback?: string | undefined }
+  | { kind: "arte"; id: string; imagePath: string }
   | {
       kind: "produto";
       id: string;
@@ -129,6 +130,10 @@ export function HomepageCarousel() {
       }),
       { kind: "natal", id: "natal" },
       ...visible.flatMap((s) => {
+        // Arte sem produto vinculado: abre a lista de produtos da página.
+        if (s.productId === "") {
+          return s.imagePath ? [{ kind: "arte" as const, id: s.id, imagePath: s.imagePath }] : [];
+        }
         const product = products.find((p) => p.id === s.productId);
         if (!product) return [];
         return [
@@ -299,6 +304,33 @@ export function HomepageCarousel() {
                         </div>
                       </div>
                     </Link>
+                  </div>
+                );
+              }
+              if (slide.kind === "arte") {
+                return (
+                  <div
+                    key={slide.id}
+                    className="min-w-0 flex-[0_0_100%]"
+                    role="group"
+                    aria-roledescription="slide"
+                    aria-label="Destaque Marks Imports"
+                  >
+                    <a
+                      href="#produtos"
+                      tabIndex={slides[selected]?.id === slide.id ? 0 : -1}
+                      aria-label="Ver os produtos"
+                      className="group block"
+                    >
+                      <div className="relative aspect-[2/1] w-full bg-secondary sm:aspect-[3/1]">
+                        <BannerImage
+                          priority={index === 1}
+                          path={slide.imagePath}
+                          alt="Destaque Marks Imports"
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+                        />
+                      </div>
+                    </a>
                   </div>
                 );
               }

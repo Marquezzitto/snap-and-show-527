@@ -40,14 +40,18 @@ export function HomepageCarouselEditor() {
       setBusy(false);
     }
   }
+  function carrosselPronto() {
+    if (loading || error) {
+      toast.error("O carrossel ainda está carregando. Aguarde um instante e tente de novo.");
+      return false;
+    }
+    return true;
+  }
   async function adicionarLink() {
+    if (!carrosselPronto()) return;
     const url = linkImagemValido(link);
     if (!url) {
       toast.error("Cole um link de imagem que comece com https://");
-      return;
-    }
-    if (!products.some((p) => p.id === productId)) {
-      toast.error("Selecione um produto para vincular à imagem.");
       return;
     }
     if (await persist(abrirVaga(slides, { id: crypto.randomUUID(), productId, imagePath: url })))
@@ -65,13 +69,9 @@ export function HomepageCarouselEditor() {
     }
   }
   async function upload(original: File | undefined, replacing?: string) {
-    if (!original) return;
+    if (!original || !carrosselPronto()) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(original.type)) {
       toast.error("Use uma imagem JPG, PNG ou WebP.");
-      return;
-    }
-    if (!replacing && !products.some((p) => p.id === productId)) {
-      toast.error("Selecione um produto para vincular à imagem.");
       return;
     }
     setBusy(true);
@@ -123,7 +123,7 @@ export function HomepageCarouselEditor() {
       </h2>
       <div className="mt-4 space-y-4 rounded-md border border-border bg-card p-4">
         <label className="block text-sm font-medium">
-          1. Escolha o produto que a imagem vai abrir
+          1. Produto que a imagem vai abrir (opcional)
           <select
             aria-label="Produto para adicionar ao carrossel"
             value={productId}
@@ -131,7 +131,7 @@ export function HomepageCarouselEditor() {
             disabled={busy || loading || error}
             className="mt-1 block w-full rounded-md border border-border bg-secondary p-2 text-sm"
           >
-            <option value="">Selecione um produto</option>
+            <option value="">Nenhum produto (abre a lista de produtos)</option>
             {products.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.nome} — {p.codigo}
@@ -142,10 +142,7 @@ export function HomepageCarouselEditor() {
         <div>
           <p className="text-sm font-medium">2. Escolha a imagem</p>
           <div className="mt-2 flex flex-wrap gap-3">
-            <Button
-              disabled={!productId || busy || loading || error}
-              onClick={() => fileRef.current?.click()}
-            >
+            <Button disabled={busy} onClick={() => fileRef.current?.click()}>
               <ImagePlus className="h-4 w-4" />
               Carregar do meu celular ou computador
             </Button>
@@ -173,7 +170,7 @@ export function HomepageCarouselEditor() {
             </label>
             <Button
               variant="outline"
-              disabled={!link.trim() || !productId || busy || loading || error}
+              disabled={!link.trim() || busy}
               onClick={() => void adicionarLink()}
             >
               <Link2 className="h-4 w-4" />
@@ -305,7 +302,8 @@ export function HomepageCarouselEditor() {
                       }
                       className="mt-1 block w-full rounded-md border border-border bg-secondary p-2 text-sm"
                     >
-                      {!product && (
+                      <option value="">Nenhum produto (abre a lista de produtos)</option>
+                      {!product && slide.productId !== "" && (
                         <option value={slide.productId}>Produto oculto ou indisponível</option>
                       )}
                       {products.map((p) => (
