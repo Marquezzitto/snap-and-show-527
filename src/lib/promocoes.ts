@@ -77,3 +77,51 @@ Informações que devem aparecer no flyer:
 
 Estilo: moderno e tecnológico, fundo escuro com detalhes em roxo e amarelo, preço promocional em destaque (verde ou amarelo), preço antigo riscado, selo de porcentagem de desconto. Texto em português do Brasil, sem erros de acentuação, bem legível no celular. Se eu enviar fotos dos produtos, use-as na arte.`;
 }
+
+/** Promoção "2 por 1": comprando o produto, o cliente leva outro de brinde (e, se houver, um extra em texto). */
+export interface Brinde {
+  product_id: string;
+  brinde_product_id: string;
+  brinde_cor: string;
+  brinde_extra: string;
+  ends_at: string;
+}
+
+export function brindeAtivo(
+  brinde: Brinde | undefined,
+  agora: Date = new Date(),
+): brinde is Brinde {
+  return Boolean(brinde) && new Date(brinde!.ends_at).getTime() > agora.getTime();
+}
+
+/** Texto curto do que o cliente ganha. */
+export function textoBrinde(
+  nomeBrinde: string,
+  brinde: Pick<Brinde, "brinde_cor" | "brinde_extra">,
+): string {
+  const cor = brinde.brinde_cor ? ` (${brinde.brinde_cor})` : "";
+  const extra = brinde.brinde_extra.trim() ? ` + ${brinde.brinde_extra.trim()}` : "";
+  return `${nomeBrinde}${cor}${extra}`;
+}
+
+/** Prompt para colar no Gemini e pedir o flyer da promoção "2 por 1". */
+export function promptFlyerBrinde(itens: { nome: string; brinde: string }[], fim: string): string {
+  const ate = new Date(fim).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  const linhas = itens.map((i) => `- Comprou ${i.nome}, ganha ${i.brinde}`).join("\n");
+  return `Crie um flyer de promoção para o Instagram da Marks Imports (loja de smartwatches, fones e acessórios importados), em formato vertical 4:5 (1080x1350 px). Crie também uma versão para Stories em 9:16 (1080x1920 px), deixando livres o topo e a base da tela.
+
+Promoção "2 POR 1" (o cliente compra um e ganha o outro de brinde):
+${linhas}
+
+Informações que devem aparecer:
+- Título grande: 2 POR 1
+- Chamada: "Compre um e leve outro de brinde"
+- Validade: até ${ate} ou enquanto durar o estoque
+- Site: marksimports.com.br
+- WhatsApp: (11) 98597-8100
+- Instagram: @spmarks_imports
+
+Estilo: moderno e tecnológico, fundo escuro com detalhes em roxo e amarelo, selo "GANHE 1 DE BRINDE" em destaque. Não escreva preços. Texto em português do Brasil, sem erros de acentuação, bem legível no celular. Se eu enviar fotos dos produtos, use-as na arte.
+
+Depois, escreva uma legenda pronta para o post, com gancho na primeira linha, chamada para ação (WhatsApp ou marksimports.com.br) e 8 a 12 hashtags.`;
+}

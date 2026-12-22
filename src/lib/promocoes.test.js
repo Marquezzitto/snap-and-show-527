@@ -6,6 +6,9 @@ import {
   precoComPromocao,
   promocaoAtiva,
   promptFlyerGemini,
+  brindeAtivo,
+  textoBrinde,
+  promptFlyerBrinde,
 } from "./promocoes";
 
 const promo = {
@@ -46,5 +49,27 @@ describe("promocoes", () => {
     expect(t).toContain("25% OFF");
     expect(t).toContain("até 24/12/2026");
     expect(t).toContain("marksimports.com.br");
+  });
+  test("brinde vale até o fim e o texto junta brinde, cor e extra", () => {
+    const b = {
+      product_id: "p-1",
+      brinde_product_id: "p-2",
+      brinde_cor: "Preto",
+      brinde_extra: "2 pulseiras de silicone",
+      ends_at: "2026-12-25T02:59:59.000Z",
+    };
+    expect(brindeAtivo(b, new Date("2026-12-24T12:00:00Z"))).toBe(true);
+    expect(brindeAtivo(b, new Date("2026-12-25T03:00:00Z"))).toBe(false);
+    expect(textoBrinde("Relógio Y", b)).toBe("Relógio Y (Preto) + 2 pulseiras de silicone");
+    expect(textoBrinde("Relógio Y", { brinde_cor: "", brinde_extra: "" })).toBe("Relógio Y");
+  });
+  test("prompt do 2 por 1 traz os pares e a validade", () => {
+    const t = promptFlyerBrinde(
+      [{ nome: "Relógio X", brinde: "Relógio Y + 2 pulseiras" }],
+      "2026-12-25T02:59:59.000Z",
+    );
+    expect(t).toContain("Comprou Relógio X, ganha Relógio Y + 2 pulseiras");
+    expect(t).toContain("até 24/12/2026");
+    expect(t).toContain("2 POR 1");
   });
 });

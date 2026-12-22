@@ -16,6 +16,7 @@ import { cadastroParaPedidoCompleto, ENDERECO_RETIRADA, ORIENTACAO_RETIRADA, typ
 import { brl } from "@/lib/pricing";
 import { documentoFiscalValido, normalizarDocumentoFiscal } from "@/lib/documento-fiscal";
 import { useCatalog } from "@/lib/catalog";
+import { textoBrinde } from "@/lib/promocoes";
 import { getProductPhotos } from "@/data/productPhotos";
 import { CatalogImage } from "@/components/site/CatalogImage";
 import {
@@ -70,7 +71,7 @@ function normalizarItens(items: CartItem[]) {
 }
 
 function Checkout() {
-  const { overrides, healthy } = useCatalog();
+  const { overrides, healthy, brindes, products: catalogo } = useCatalog();
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const { lines, items, subtotal, clear } = useCart();
@@ -214,6 +215,11 @@ function Checkout() {
                     {linha.qtd}x{" "}
                     {brl(linha.produto.precoVista)}
                   </p>
+                  {brindes[linha.id] && (
+                    <p className="mt-1 text-xs font-semibold text-accent">
+                      Brinde: {textoBrinde(catalogo.find((x) => x.id === brindes[linha.id]?.brinde_product_id)?.nome ?? "Brinde da promoção", brindes[linha.id]!)}
+                    </p>
+                  )}
                 </div>
 
                 <p className="text-sm font-bold text-foreground">

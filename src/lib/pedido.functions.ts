@@ -62,8 +62,34 @@ async function calcular(itens: z.infer<typeof itensSchema>) {
       : [];
   });
 
+  // Promoção "2 por 1": o brinde entra no pedido com valor zero, desde que haja estoque dele.
+  const { data: brindes, error: erroBrindes } = await supabaseAdmin
+    .from("promocoes_brinde")
+    .select("product_id, brinde_product_id, brinde_cor, brinde_extra, ends_at")
+    .in("product_id", itens.map((i) => i.id))
+    .gt("ends_at", new Date().toISOString());
+  if (erroBrindes) console.error("[Brindes] não foi possível consultar:", erroBrindes.message);
+  if (brindes && brindes.length > 0) {
+    const { data: estoqueBrinde } = await supabaseAdmin.rpc("public_stock");
+    const disponivel = new Map((estoqueBrinde ?? []).map((e) => [e.codigo, e.quantidade]));
+    for (const i of itens) {
+      const b = brindes.find((x) => x.product_id === i.id);
+      const presente = b && produtos.find((x) => x.id === b.brinde_product_id);
+      if (!b || !presente) continue;
+      const ajusteBrinde = ajustesPorId.get(b.brinde_product_id);
+      const chave = b.brinde_cor && disponivel.has(`${presente.codigo}:${b.brinde_cor}`) ? `${presente.codigo}:${b.brinde_cor}` : (presente.codigo ?? "");
+      const restante = disponivel.get(chave);
+      if (restante !== undefined && restante < i.qtd) continue;
+      if (restante !== undefined) disponivel.set(chave, restante - i.qtd);
+      linhas.push({ nome: `Brinde: ${ajusteBrinde?.nome ?? presente.nome}`, codigo: presente.codigo ?? "", cor: b.brinde_cor, tam: "", qtd: i.qtd, unit: 0, total: 0 });
+      if (b.brinde_extra.trim()) {
+        linhas.push({ nome: `Brinde: ${b.brinde_extra.trim()}`, codigo: "", cor: "", tam: "", qtd: i.qtd, unit: 0, total: 0 });
+      }
+    }
+  }
+
   const subtotal = linhas.reduce((s, l) => s + l.total, 0);
-  const qtd = linhas.reduce((s, l) => s + l.qtd, 0);
+  const qtd = linhas.filter((l) => !(l.total === 0 && l.codigo === "")).reduce((s, l) => s + l.qtd, 0);
 
   return { linhas, subtotal, qtd };
 }

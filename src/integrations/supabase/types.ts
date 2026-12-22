@@ -263,6 +263,37 @@ export type Database = {
         }
         Relationships: []
       }
+      promocoes_brinde: {
+        Row: {
+          brinde_cor: string
+          brinde_extra: string
+          brinde_product_id: string
+          created_at: string
+          ends_at: string
+          id: string
+          product_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          brinde_cor?: string
+          brinde_extra?: string
+          brinde_product_id: string
+          created_at?: string
+          ends_at: string
+          id?: string
+          product_id: string
+        }
+        Update: {
+          brinde_cor?: string
+          brinde_extra?: string
+          brinde_product_id?: string
+          created_at?: string
+          ends_at?: string
+          id?: string
+          product_id?: string
+        }
+        Relationships: []
+      }
       promocoes: {
         Row: {
           created_at: string

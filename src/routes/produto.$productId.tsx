@@ -12,7 +12,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { WHATSAPP } from "@/components/site/WhatsAppBubble";
 import { Button } from "@/components/ui/button";
 import { useCatalog } from "@/lib/catalog";
-import { precoComPromocao } from "@/lib/promocoes";
+import { precoComPromocao, textoBrinde } from "@/lib/promocoes";
 import { CatalogImage } from "@/components/site/CatalogImage";
 import { useFavorites } from "@/lib/favorites";
 
@@ -95,6 +95,7 @@ function UnavailableProduct() {
 }
 
 function AvailableProduct({ p, override, healthy }: { p: typeof produtos[number]; override: import("@/lib/catalog").ProductOverride | undefined; healthy: boolean }) {
+  const { brindes, products: catalogo } = useCatalog();
   const { favorites, toggle } = useFavorites();
   async function share() {
     const data = { title: `${p.nome} — Marks Imports`, text: p.nome, url: location.href };
@@ -143,7 +144,7 @@ function AvailableProduct({ p, override, healthy }: { p: typeof produtos[number]
           <div className="mt-3 flex gap-2"><Button type="button" variant="outline" size="sm" onClick={() => toggle(p.id)}><Heart className={`mr-2 h-4 w-4 ${favorites.includes(p.id) ? "fill-current" : ""}`} />{favorites.includes(p.id) ? "Favoritado" : "Favoritar"}</Button><Button type="button" variant="outline" size="sm" onClick={() => void share()}><Share2 className="mr-2 h-4 w-4" />Compartilhar</Button></div>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{p.desc}</p>
           <div className="mt-7 border-y border-border py-5">
-            {p.precoVista > 0 ? <><p className="text-sm text-muted-foreground">À vista</p>{p.precoAntes && <p className="text-base text-muted-foreground line-through">{brl(p.precoAntes)}</p>}<p className="text-4xl font-black">{brl(p.precoVista)}</p><p className="mt-1 text-sm text-accent">ou {PARCELAS}x de {brl(p.parcela)} no cartão</p></> : <p className="text-xl font-bold">Preço sob consulta</p>}
+            {p.precoVista > 0 ? <><p className="text-sm text-muted-foreground">À vista</p>{p.precoAntes && <p className="text-base text-muted-foreground line-through">{brl(p.precoAntes)}</p>}<p className="text-4xl font-black">{brl(p.precoVista)}</p><p className="mt-1 text-sm text-accent">ou {PARCELAS}x de {brl(p.parcela)} no cartão</p>{brindes[p.id] && <p className="mt-3 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-sm font-semibold text-accent">2 por 1: ganhe de brinde {textoBrinde(catalogo.find((x) => x.id === brindes[p.id]?.brinde_product_id)?.nome ?? "um brinde", brindes[p.id]!)}</p>}</> : <p className="text-xl font-bold">Preço sob consulta</p>}
           </div>
           {p.cores.length > 0 && <fieldset className="mt-6"><legend className="mb-2 text-sm font-semibold">Cor: {cor}</legend><div className="flex flex-wrap gap-2">{p.cores.map((c) => {
             const disponivel = p.codigo ? estoque[`${p.codigo}:${c}`] : undefined;
