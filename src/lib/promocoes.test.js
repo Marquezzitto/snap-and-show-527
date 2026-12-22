@@ -73,3 +73,24 @@ describe("promocoes", () => {
     expect(t).toContain("2 POR 1");
   });
 });
+
+describe("medidas das artes nos prompts", () => {
+  test("prompts de flyer trazem as medidas do post, story e carrossel", async () => {
+    const { promptFlyerBrinde: brinde, promptFlyerGemini: preco } = await import("./promocoes");
+    for (const t of [
+      brinde([{ nome: "A", brinde: "B" }], "2027-01-10T23:59:59-03:00"),
+      preco([{ nome: "A", original: 100, promocional: 80 }], "2027-01-10T23:59:59-03:00"),
+    ]) {
+      expect(t).toContain("1080 x 1350");
+      expect(t).toContain("1080 x 1920");
+      expect(t).toContain("1500 x 500");
+    }
+  });
+  test("prompt do carrossel e validação de link", async () => {
+    const m = await import("./medidas-arte");
+    expect(m.promptArteCarrossel("Ano Novo")).toContain("1500 x 500");
+    expect(m.linkImagemValido("http://x.com/a.jpg")).toBeNull();
+    expect(m.linkImagemValido("javascript:alert(1)")).toBeNull();
+    expect(m.linkImagemValido("https://x.com/a.jpg")).toBe("https://x.com/a.jpg");
+  });
+});

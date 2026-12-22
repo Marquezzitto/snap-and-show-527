@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ArrowUp, ArrowDown, ImagePlus, Replace, Trash2 } from "lucide-react";
+import { ArrowUp, ArrowDown, Copy, ImagePlus, Link2, Replace, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,6 +7,13 @@ import { BANNER_BUCKET, useHomepageCarousel } from "@/lib/homepage-carousel";
 import { moveSlide, type HomepageSlide } from "@/lib/homepage-carousel-model";
 import { getProductPhotos } from "@/data/productPhotos";
 import { BannerImage } from "./HomepageCarousel";
+import {
+  MEDIDAS_ARTE,
+  ehLinkExterno,
+  linkImagemValido,
+  promptArteCarrossel,
+  textoMedida,
+} from "@/lib/medidas-arte";
 
 export function HomepageCarouselEditor() {
   const { slides, products, overrides, save, loading, error, retry } = useHomepageCarousel();
@@ -15,73 +22,337 @@ export function HomepageCarouselEditor() {
   const fileRef = useRef<HTMLInputElement>(null);
   const replaceRef = useRef<HTMLInputElement>(null);
   const target = useRef<string | undefined>(undefined);
+  const [link, setLink] = useState("");
+  const [temaArte, setTemaArte] = useState("");
+  const [prompt, setPrompt] = useState("");
 
   async function persist(next: HomepageSlide[]) {
     setBusy(true);
-    try { await save(next); toast.success("Carrossel atualizado na página inicial."); return true; }
-    catch { toast.error("Não foi possível salvar o carrossel. Tente novamente."); return false; }
-    finally { setBusy(false); }
+    try {
+      await save(next);
+      toast.success("Carrossel atualizado na página inicial.");
+      return true;
+    } catch {
+      toast.error("Não foi possível salvar o carrossel. Tente novamente.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function adicionarLink() {
+    const url = linkImagemValido(link);
+    if (!url) {
+      toast.error("Cole um link de imagem que comece com https://");
+      return;
+    }
+    if (!products.some((p) => p.id === productId)) {
+      toast.error("Selecione um produto para vincular à imagem.");
+      return;
+    }
+    if (await persist([...slides, { id: crypto.randomUUID(), productId, imagePath: url }]))
+      setLink("");
+  }
+  async function copiarPrompt() {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      toast.success("Prompt copiado. Cole no Gemini.");
+    } catch {
+      toast.error("Não foi possível copiar. Selecione o texto e copie manualmente.");
+    }
   }
   async function upload(file: File | undefined, replacing?: string) {
     if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) { toast.error("Use JPG, PNG ou WebP de até 5 MB."); return; }
-    if (!replacing && !products.some((p) => p.id === productId)) { toast.error("Selecione um produto para vincular à imagem."); return; }
+    if (
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size > 5 * 1024 * 1024
+    ) {
+      toast.error("Use JPG, PNG ou WebP de até 5 MB.");
+      return;
+    }
+    if (!replacing && !products.some((p) => p.id === productId)) {
+      toast.error("Selecione um produto para vincular à imagem.");
+      return;
+    }
     setBusy(true);
     const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
     const path = `${crypto.randomUUID()}.${ext}`;
     try {
-      const { error: uploadError } = await supabase.storage.from(BANNER_BUCKET).upload(path, file, { contentType: file.type });
+      const { error: uploadError } = await supabase.storage
+        .from(BANNER_BUCKET)
+        .upload(path, file, { contentType: file.type });
       if (uploadError) throw uploadError;
       const old = slides.find((s) => s.id === replacing);
-      const next = replacing ? slides.map((s) => s.id === replacing ? { ...s, imagePath: path } : s)
+      const next = replacing
+        ? slides.map((s) => (s.id === replacing ? { ...s, imagePath: path } : s))
         : [...slides, { id: crypto.randomUUID(), productId, imagePath: path }];
-      try { await save(next); }
-      catch (err) { await supabase.storage.from(BANNER_BUCKET).remove([path]); throw err; }
-      if (old?.imagePath) await supabase.storage.from(BANNER_BUCKET).remove([old.imagePath]);
+      try {
+        await save(next);
+      } catch (err) {
+        await supabase.storage.from(BANNER_BUCKET).remove([path]);
+        throw err;
+      }
+      if (old?.imagePath && !ehLinkExterno(old.imagePath))
+        await supabase.storage.from(BANNER_BUCKET).remove([old.imagePath]);
       toast.success("Imagem salva no carrossel.");
-    } catch { toast.error("Não foi possível enviar a imagem. Tente novamente."); }
-    finally { setBusy(false); }
+    } catch {
+      toast.error("Não foi possível enviar a imagem. Tente novamente.");
+    } finally {
+      setBusy(false);
+    }
   }
   async function remove(slide: HomepageSlide) {
     if (!window.confirm("Excluir esta imagem do carrossel? O produto continuará na loja.")) return;
-    if (await persist(slides.filter((s) => s.id !== slide.id)) && slide.imagePath) await supabase.storage.from(BANNER_BUCKET).remove([slide.imagePath]);
+    if (
+      (await persist(slides.filter((s) => s.id !== slide.id))) &&
+      slide.imagePath &&
+      !ehLinkExterno(slide.imagePath)
+    )
+      await supabase.storage.from(BANNER_BUCKET).remove([slide.imagePath]);
   }
-  return <section className="mb-8 border-b border-border pb-8" aria-labelledby="carousel-editor-title">
-    <h2 id="carousel-editor-title" className="text-xl font-bold">Carrossel da página inicial</h2>
-    <div className="mt-4 flex flex-wrap items-end gap-3">
-      <label className="min-w-0 flex-1 text-sm font-medium">Produto vinculado
-        <select aria-label="Produto para adicionar ao carrossel" value={productId} onChange={(e) => setProductId(e.target.value)} disabled={busy || loading || error} className="mt-1 block w-full rounded-md border border-border bg-secondary p-2 text-sm">
-          <option value="">Selecione um produto</option>{products.map((p) => <option key={p.id} value={p.id}>{p.nome} — {p.codigo}</option>)}
-        </select>
-      </label>
-      <Button disabled={!productId || busy || loading || error || slides.length >= 5} variant="outline" onClick={() => void persist([...slides, { id: crypto.randomUUID(), productId, imagePath: "" }])}>Usar foto do produto</Button>
-      <Button disabled={!productId || busy || loading || error || slides.length >= 5} onClick={() => fileRef.current?.click()}><ImagePlus className="h-4 w-4" />Adicionar imagem</Button>
-    </div>
-    <p className="mt-2 text-xs text-muted-foreground">5 fotos · use “Trocar imagem” para personalizar cada foto · espaços vazios usam fotos do catálogo. JPG, PNG ou WebP · até 5 MB · recomendado: 1500 × 500 px</p>
-    <input ref={fileRef} aria-label="Enviar imagem do carrossel" type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
-    <input ref={replaceRef} aria-label="Substituir imagem do carrossel" type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { void upload(e.target.files?.[0], target.current); e.target.value = ""; }} />
-    {loading ? <p className="mt-4 text-sm text-muted-foreground">Carregando carrossel...</p> : error ? <div role="alert" className="mt-4 text-sm text-destructive">Não foi possível carregar o carrossel.<Button variant="outline" onClick={() => void retry()}>Tentar novamente</Button></div> :
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {slides.map((slide, i) => {
-          const product = products.find((p) => p.id === slide.productId);
-          return <article key={slide.id} aria-label={`Imagem ${i + 1} do carrossel`} className="overflow-hidden rounded-md border border-border bg-card">
-            <BannerImage path={slide.imagePath} fallback={product ? getProductPhotos(product, overrides[product.id]).gallery[0] : undefined} alt={product?.nome ?? "Produto indisponível"} className="aspect-[3/1] w-full bg-secondary object-contain" />
-            <div className="space-y-3 p-3">
-              <label className="block text-xs font-medium">Abrir produto
-                <select aria-label={`Produto da imagem ${i + 1}`} disabled={busy} value={slide.productId} onChange={(e) => void persist(slides.map((s) => s.id === slide.id ? { ...s, productId: e.target.value } : s))} className="mt-1 block w-full rounded-md border border-border bg-secondary p-2 text-sm">
-                  {!product && <option value={slide.productId}>Produto oculto ou indisponível</option>}{products.map((p) => <option key={p.id} value={p.id}>{p.nome} — {p.codigo}</option>)}
-                </select>
-              </label>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="icon" title="Mover antes" aria-label={`Mover imagem ${i + 1} antes`} disabled={busy || i === 0} onClick={() => void persist(moveSlide(slides, i, i - 1))}><ArrowUp className="h-4 w-4" /></Button>
-                <Button variant="outline" size="icon" title="Mover depois" aria-label={`Mover imagem ${i + 1} depois`} disabled={busy || i === slides.length - 1} onClick={() => void persist(moveSlide(slides, i, i + 1))}><ArrowDown className="h-4 w-4" /></Button>
-                <Button variant="outline" size="icon" title="Trocar imagem" aria-label={`Trocar imagem ${i + 1}`} disabled={busy} onClick={() => { target.current = slide.id; replaceRef.current?.click(); }}><Replace className="h-4 w-4" /></Button>
-                <Button variant="outline" size="icon" title="Excluir imagem" aria-label={`Excluir imagem ${i + 1}`} disabled={busy} onClick={() => void remove(slide)} className="ml-auto text-destructive"><Trash2 className="h-4 w-4" /></Button>
-              </div>
-            </div>
-          </article>;
-        })}
-      </div>}
-    {!loading && !error && !slides.length && <p className="mt-4 text-sm text-muted-foreground">Nenhuma imagem cadastrada.</p>}
-  </section>;
+  return (
+    <section className="mb-8 border-b border-border pb-8" aria-labelledby="carousel-editor-title">
+      <h2 id="carousel-editor-title" className="text-xl font-bold">
+        Carrossel da página inicial
+      </h2>
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <label className="min-w-0 flex-1 text-sm font-medium">
+          Produto vinculado
+          <select
+            aria-label="Produto para adicionar ao carrossel"
+            value={productId}
+            onChange={(e) => setProductId(e.target.value)}
+            disabled={busy || loading || error}
+            className="mt-1 block w-full rounded-md border border-border bg-secondary p-2 text-sm"
+          >
+            <option value="">Selecione um produto</option>
+            {products.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nome} — {p.codigo}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button
+          disabled={!productId || busy || loading || error || slides.length >= 5}
+          variant="outline"
+          onClick={() =>
+            void persist([...slides, { id: crypto.randomUUID(), productId, imagePath: "" }])
+          }
+        >
+          Usar foto do produto
+        </Button>
+        <Button
+          disabled={!productId || busy || loading || error || slides.length >= 5}
+          onClick={() => fileRef.current?.click()}
+        >
+          <ImagePlus className="h-4 w-4" />
+          Adicionar imagem
+        </Button>
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        5 fotos · use “Trocar imagem” para personalizar cada foto · espaços vazios usam fotos do
+        catálogo. JPG, PNG ou WebP · até 5 MB · medida da arte: {MEDIDAS_ARTE.carrossel.largura} ×{" "}
+        {MEDIDAS_ARTE.carrossel.altura} px
+      </p>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        <label className="min-w-0 flex-1 text-sm font-medium">
+          Ou cole o link da imagem
+          <input
+            type="url"
+            inputMode="url"
+            aria-label="Link da imagem do carrossel"
+            placeholder="https://..."
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            disabled={busy || loading || error}
+            className="mt-1 block w-full rounded-md border border-border bg-secondary p-2 text-sm"
+          />
+        </label>
+        <Button
+          variant="outline"
+          disabled={!link.trim() || !productId || busy || loading || error || slides.length >= 5}
+          onClick={() => void adicionarLink()}
+        >
+          <Link2 className="h-4 w-4" />
+          Usar link
+        </Button>
+      </div>
+      <div className="mt-4 rounded-md border border-border bg-card p-4">
+        <h3 className="text-sm font-bold">Medidas para pedir a arte à IA</h3>
+        <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+          {(["carrossel", "post", "story"] as const).map((f) => (
+            <li key={f}>{textoMedida(f)}</li>
+          ))}
+        </ul>
+        <label className="mt-3 block text-xs font-medium">
+          Sobre o que é a arte do carrossel?
+          <input
+            value={temaArte}
+            onChange={(e) => {
+              setTemaArte(e.target.value);
+              setPrompt("");
+            }}
+            placeholder="Ex.: Promoção de Ano Novo com 20% OFF em smartwatches"
+            className="mt-1 block w-full rounded-md border border-border bg-secondary p-2 text-sm"
+          />
+        </label>
+        <Button
+          className="mt-3"
+          variant="outline"
+          size="sm"
+          onClick={() => setPrompt(promptArteCarrossel(temaArte))}
+        >
+          Gerar prompt para o Gemini
+        </Button>
+        {prompt && (
+          <div className="mt-3">
+            <textarea
+              readOnly
+              value={prompt}
+              aria-label="Prompt para o Gemini"
+              rows={9}
+              className="w-full rounded-md border border-border bg-secondary p-2 text-xs"
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            <Button className="mt-2" size="sm" onClick={() => void copiarPrompt()}>
+              <Copy className="h-4 w-4" />
+              Copiar prompt
+            </Button>
+          </div>
+        )}
+      </div>
+      <input
+        ref={fileRef}
+        aria-label="Enviar imagem do carrossel"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(e) => {
+          void upload(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={replaceRef}
+        aria-label="Substituir imagem do carrossel"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(e) => {
+          void upload(e.target.files?.[0], target.current);
+          e.target.value = "";
+        }}
+      />
+      {loading ? (
+        <p className="mt-4 text-sm text-muted-foreground">Carregando carrossel...</p>
+      ) : error ? (
+        <div role="alert" className="mt-4 text-sm text-destructive">
+          Não foi possível carregar o carrossel.
+          <Button variant="outline" onClick={() => void retry()}>
+            Tentar novamente
+          </Button>
+        </div>
+      ) : (
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {slides.map((slide, i) => {
+            const product = products.find((p) => p.id === slide.productId);
+            return (
+              <article
+                key={slide.id}
+                aria-label={`Imagem ${i + 1} do carrossel`}
+                className="overflow-hidden rounded-md border border-border bg-card"
+              >
+                <BannerImage
+                  path={slide.imagePath}
+                  fallback={
+                    product
+                      ? getProductPhotos(product, overrides[product.id]).gallery[0]
+                      : undefined
+                  }
+                  alt={product?.nome ?? "Produto indisponível"}
+                  className="aspect-[3/1] w-full bg-secondary object-contain"
+                />
+                <div className="space-y-3 p-3">
+                  <label className="block text-xs font-medium">
+                    Abrir produto
+                    <select
+                      aria-label={`Produto da imagem ${i + 1}`}
+                      disabled={busy}
+                      value={slide.productId}
+                      onChange={(e) =>
+                        void persist(
+                          slides.map((s) =>
+                            s.id === slide.id ? { ...s, productId: e.target.value } : s,
+                          ),
+                        )
+                      }
+                      className="mt-1 block w-full rounded-md border border-border bg-secondary p-2 text-sm"
+                    >
+                      {!product && (
+                        <option value={slide.productId}>Produto oculto ou indisponível</option>
+                      )}
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.nome} — {p.codigo}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      title="Mover antes"
+                      aria-label={`Mover imagem ${i + 1} antes`}
+                      disabled={busy || i === 0}
+                      onClick={() => void persist(moveSlide(slides, i, i - 1))}
+                    >
+                      <ArrowUp className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      title="Mover depois"
+                      aria-label={`Mover imagem ${i + 1} depois`}
+                      disabled={busy || i === slides.length - 1}
+                      onClick={() => void persist(moveSlide(slides, i, i + 1))}
+                    >
+                      <ArrowDown className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      title="Trocar imagem"
+                      aria-label={`Trocar imagem ${i + 1}`}
+                      disabled={busy}
+                      onClick={() => {
+                        target.current = slide.id;
+                        replaceRef.current?.click();
+                      }}
+                    >
+                      <Replace className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      title="Excluir imagem"
+                      aria-label={`Excluir imagem ${i + 1}`}
+                      disabled={busy}
+                      onClick={() => void remove(slide)}
+                      className="ml-auto text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+      {!loading && !error && !slides.length && (
+        <p className="mt-4 text-sm text-muted-foreground">Nenhuma imagem cadastrada.</p>
+      )}
+    </section>
+  );
 }

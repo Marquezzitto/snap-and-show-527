@@ -1,3 +1,4 @@
+import { blocoMedidasPrompt } from "./medidas-arte";
 export interface Promocao {
   product_id: string;
   preco_original: number;
@@ -63,7 +64,9 @@ export function promptFlyerGemini(
         `- ${i.nome}: de ${brl(i.original)} por ${brl(i.promocional)} (${descontoPercentual(i.original, i.promocional)}% OFF)`,
     )
     .join("\n");
-  return `Crie um flyer de promoção para o Instagram da Marks Imports (loja de smartwatches, fones e acessórios importados), em formato vertical 4:5 (1080x1350 px).
+  return `Crie um flyer de promoção para o Instagram da Marks Imports (loja de smartwatches, fones e acessórios importados).
+
+${blocoMedidasPrompt(["post", "story", "carrossel"])}
 
 Modelos em promoção, com os preços EXATOS (escreva os valores exatamente como estão abaixo, sem alterar números):
 ${linhas}
@@ -108,7 +111,9 @@ export function textoBrinde(
 export function promptFlyerBrinde(itens: { nome: string; brinde: string }[], fim: string): string {
   const ate = new Date(fim).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
   const linhas = itens.map((i) => `- Comprou ${i.nome}, ganha ${i.brinde}`).join("\n");
-  return `Crie um flyer de promoção para o Instagram da Marks Imports (loja de smartwatches, fones e acessórios importados), em formato vertical 4:5 (1080x1350 px). Crie também uma versão para Stories em 9:16 (1080x1920 px), deixando livres o topo e a base da tela.
+  return `Crie um flyer de promoção para o Instagram da Marks Imports (loja de smartwatches, fones e acessórios importados).
+
+${blocoMedidasPrompt(["post", "story", "carrossel"])}
 
 Promoção "2 POR 1" (o cliente compra um e ganha o outro de brinde):
 ${linhas}
