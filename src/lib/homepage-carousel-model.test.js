@@ -25,17 +25,32 @@ test("editing preserves a saved banner even when its product is hidden", () => {
   expect(completarSlides([hidden], defaults)[0]).toEqual(hidden);
 });
 describe("abrirVaga", () => {
-  const s = (id) => ({ id, productId: "p", imagePath: "" });
+  const s = (id, extra = {}) => ({ id, productId: "p", imagePath: "", ...extra });
   test("tira foto automática do catálogo para dar lugar à nova arte", async () => {
     const { abrirVaga } = await import("./homepage-carousel-model");
-    const cheio = ["a", "default-1", "default-2", "b", "default-3"].map(s);
+    const cheio = ["a", "default-1", "default-2", "b", "default-3"].map((id) => s(id));
     const r = abrirVaga(cheio, s("nova"));
     expect(r.length).toBe(5);
     expect(r[0].id).toBe("nova");
     expect(r.some((x) => x.id === "a") && r.some((x) => x.id === "b")).toBe(true);
   });
-  test("recusa quando os 5 lugares já são do administrador", async () => {
+  test("não limita as imagens do administrador", async () => {
     const { abrirVaga } = await import("./homepage-carousel-model");
-    expect(abrirVaga(["a", "b", "c", "d", "e"].map(s), s("nova"))).toBeNull();
+    const muitas = ["a", "b", "c", "d", "e", "f", "g"].map((id) => s(id));
+    const r = abrirVaga(muitas, s("nova"));
+    expect(r.length).toBe(8);
+    expect(r[0].id).toBe("nova");
+  });
+  test("completarSlides mantém todas as imagens salvas, sem cortar em 5", () => {
+    const salvas = ["a", "b", "c", "d", "e", "f"].map((id) => s(id, { productId: id }));
+    expect(completarSlides(salvas, []).length).toBe(6);
+  });
+  test("arte de promoção troca a arte anterior do mesmo produto", async () => {
+    const { comArtePromocao, semArtePromocao } = await import("./homepage-carousel-model");
+    const base = [s("x", { productId: "m9", promo: true, imagePath: "velha.jpg" }), s("y", { productId: "outro" })];
+    const r = comArtePromocao(base, s("z", { productId: "m9", promo: true, imagePath: "nova.jpg" }));
+    expect(r.filter((x) => x.promo && x.productId === "m9").map((x) => x.id)).toEqual(["z"]);
+    expect(r.some((x) => x.id === "y")).toBe(true);
+    expect(semArtePromocao(r, "m9").some((x) => x.promo)).toBe(false);
   });
 });

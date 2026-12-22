@@ -2,13 +2,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getProductPhotos } from "@/data/productPhotos";
 import { useCatalog } from "@/lib/catalog";
-import { completarSlides, type HomepageSlide } from "./homepage-carousel-model";
+import { completarSlides, semArtePromocao, type HomepageSlide } from "./homepage-carousel-model";
+import { brindeAtivo, promocaoAtiva } from "./promocoes";
 
 export const BANNER_BUCKET = "homepage-banners";
 
 export function useHomepageCarousel() {
   const queryClient = useQueryClient();
-  const { products, overrides } = useCatalog();
+  const { products, overrides, promocoes, brindes } = useCatalog();
   const query = useQuery({
     queryKey: ["homepage-carousel"],
     queryFn: async () => {
@@ -30,7 +31,11 @@ export function useHomepageCarousel() {
           typeof productId === "string" &&
           typeof imagePath === "string"
         )
-          result.push({ id, productId, imagePath });
+          result.push(
+            slide["promo"] === true
+              ? { id, productId, imagePath, promo: true }
+              : { id, productId, imagePath },
+          );
       }
       return result;
     },
@@ -42,7 +47,14 @@ export function useHomepageCarousel() {
   const slides =
     query.isPending || query.isError ? [] : completarSlides(query.data ?? [], defaults);
   const visibleSlides = completarSlides(
-    slides.filter((slide) => products.some((p) => p.id === slide.productId)),
+    slides.filter(
+      (slide) =>
+        products.some((p) => p.id === slide.productId) &&
+        // A arte de uma promoção só aparece enquanto a promoção (preço ou 2 por 1) está ativa.
+        (!slide.promo ||
+          promocaoAtiva(promocoes[slide.productId]) ||
+          brindeAtivo(brindes[slide.productId])),
+    ),
     defaults,
   );
   async function save(next: HomepageSlide[]) {
@@ -54,9 +66,18 @@ export function useHomepageCarousel() {
     if (error) throw error;
     queryClient.setQueryData(["homepage-carousel"], next);
   }
+  /** Tira do carrossel a arte de uma promoção encerrada e apaga o arquivo enviado. */
+  async function removerArtePromocao(productId: string) {
+    const antigos = slides.filter((s) => s.promo && s.productId === productId);
+    if (antigos.length === 0) return;
+    await save(semArtePromocao(slides, productId));
+    const arquivos = antigos.map((s) => s.imagePath).filter((x) => x && !/^https:\/\//i.test(x));
+    if (arquivos.length > 0) await supabase.storage.from(BANNER_BUCKET).remove(arquivos);
+  }
   return {
     slides,
     visibleSlides,
+    removerArtePromocao,
     products,
     overrides,
     save,

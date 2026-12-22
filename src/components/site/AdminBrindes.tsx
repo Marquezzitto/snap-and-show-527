@@ -14,6 +14,8 @@ import {
 } from "@/lib/promocoes";
 import { Button } from "@/components/ui/button";
 import { PromptDialog } from "./PromptDialog";
+import { PromoCarrosselImagem } from "./PromoCarrosselImagem";
+import { useHomepageCarousel } from "@/lib/homepage-carousel";
 
 type Linha = { id: string; nome: string; brindeId: string; brindeCor: string };
 
@@ -23,6 +25,7 @@ const campo =
 /** Promoção "2 por 1": quem compra o modelo marcado leva outro modelo de brinde. */
 export function AdminBrindes() {
   const { products, refresh } = useCatalog();
+  const carrossel = useHomepageCarousel();
   const { estoque } = useEstoque();
   const [busca, setBusca] = useState("");
   const [categoria, setCategoria] = useState("");
@@ -164,6 +167,7 @@ export function AdminBrindes() {
       toast.error("Não foi possível encerrar a promoção.");
       return;
     }
+    await carrossel.removerArtePromocao(productId).catch(() => undefined);
     toast.success("2 por 1 encerrado.");
     await Promise.all([carregar(), refresh()]);
   }
@@ -480,6 +484,7 @@ export function AdminBrindes() {
                   </div>
                 </div>
               )}
+              <PromoCarrosselImagem productId={r.product_id} nome={nomeDe(r.product_id)} />
             </li>
           ))}
         </ul>

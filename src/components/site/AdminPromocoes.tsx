@@ -15,6 +15,8 @@ import {
 } from "@/lib/promocoes";
 import { Button } from "@/components/ui/button";
 import { PromptDialog } from "./PromptDialog";
+import { PromoCarrosselImagem } from "./PromoCarrosselImagem";
+import { useHomepageCarousel } from "@/lib/homepage-carousel";
 
 type Linha = { id: string; nome: string; normal: number; valor: string };
 type ItemFlyer = { id: string; nome: string; original: number; promocional: number };
@@ -214,6 +216,7 @@ function Flyer({
 
 export function AdminPromocoes() {
   const { products, refresh } = useCatalog();
+  const carrossel = useHomepageCarousel();
   const [busca, setBusca] = useState("");
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [fim, setFim] = useState("");
@@ -346,6 +349,7 @@ export function AdminPromocoes() {
       toast.error("Não foi possível encerrar a promoção.");
       return;
     }
+    await carrossel.removerArtePromocao(productId).catch(() => undefined);
     toast.success("Promoção encerrada. O preço normal voltou.");
     await Promise.all([carregar(), refresh()]);
   }
@@ -558,6 +562,7 @@ export function AdminPromocoes() {
                   </div>
                 </div>
               )}
+              <PromoCarrosselImagem productId={r.product_id} nome={nomeDe(r.product_id)} />
             </li>
           ))}
         </ul>

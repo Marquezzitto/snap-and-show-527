@@ -50,20 +50,11 @@ export function HomepageCarouselEditor() {
       toast.error("Selecione um produto para vincular à imagem.");
       return;
     }
-    const next = abrirVaga(slides, { id: crypto.randomUUID(), productId, imagePath: url });
-    if (!next) {
-      toast.error("O carrossel já tem 5 imagens. Exclua uma para adicionar outra.");
-      return;
-    }
-    if (await persist(next)) setLink("");
+    if (await persist(abrirVaga(slides, { id: crypto.randomUUID(), productId, imagePath: url })))
+      setLink("");
   }
   async function usarFotoDoProduto() {
-    const next = abrirVaga(slides, { id: crypto.randomUUID(), productId, imagePath: "" });
-    if (!next) {
-      toast.error("O carrossel já tem 5 imagens. Exclua uma para adicionar outra.");
-      return;
-    }
-    await persist(next);
+    await persist(abrirVaga(slides, { id: crypto.randomUUID(), productId, imagePath: "" }));
   }
   async function copiarPrompt() {
     try {
@@ -81,10 +72,6 @@ export function HomepageCarouselEditor() {
     }
     if (!replacing && !products.some((p) => p.id === productId)) {
       toast.error("Selecione um produto para vincular à imagem.");
-      return;
-    }
-    if (!replacing && !abrirVaga(slides, { id: "x", productId, imagePath: "" })) {
-      toast.error("O carrossel já tem 5 imagens. Exclua uma para adicionar outra.");
       return;
     }
     setBusy(true);
@@ -105,7 +92,6 @@ export function HomepageCarouselEditor() {
       const next = replacing
         ? slides.map((s) => (s.id === replacing ? { ...s, imagePath: path } : s))
         : abrirVaga(slides, { id: crypto.randomUUID(), productId, imagePath: path });
-      if (!next) throw new Error("carrossel cheio");
       try {
         await save(next);
       } catch (err) {
@@ -199,8 +185,8 @@ export function HomepageCarouselEditor() {
           No celular, o botão abre a galeria de fotos; no computador, abre as suas pastas. JPG, PNG
           ou WebP. Fotos acima de 5 MB são reduzidas automaticamente. Medida da arte:{" "}
           {MEDIDAS_ARTE.carrossel.largura} × {MEDIDAS_ARTE.carrossel.altura} px. A nova imagem entra
-          no começo do carrossel (máximo de 5); use as setas para mudar a ordem e “Trocar imagem”
-          para trocar a foto de um item.
+          no começo do carrossel (não há limite de imagens); use as setas para mudar a ordem e
+          “Trocar imagem” para trocar a foto de um item.
         </p>
       </div>
       <div className="mt-4 rounded-md border border-border bg-card p-4">
@@ -299,6 +285,11 @@ export function HomepageCarouselEditor() {
                   className="aspect-[3/1] w-full bg-secondary object-contain"
                 />
                 <div className="space-y-3 p-3">
+                  {slide.promo && (
+                    <p className="text-xs font-semibold text-accent">
+                      Arte de promoção · sai sozinha quando a promoção termina
+                    </p>
+                  )}
                   <label className="block text-xs font-medium">
                     Abrir produto
                     <select

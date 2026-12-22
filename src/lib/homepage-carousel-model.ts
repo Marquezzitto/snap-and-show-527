@@ -2,6 +2,8 @@ export interface HomepageSlide {
   id: string;
   productId: string;
   imagePath: string;
+  /** Arte (feita pela IA) de uma promoção: aparece no lugar do slide automático da promoção. */
+  promo?: boolean;
 }
 
 export function productSlidePath(slide: HomepageSlide) {
@@ -18,30 +20,40 @@ export function moveSlide(slides: HomepageSlide[], from: number, to: number) {
 }
 
 export function completarSlides(slides: HomepageSlide[], defaults: HomepageSlide[]) {
-  const result = [...slides].slice(0, 5);
+  const result = [...slides];
   for (const slide of defaults) {
-    if (result.length >= 5) break;
+    if (result.length >= MAX_SLIDES) break;
     if (!result.some((existing) => existing.productId === slide.productId)) result.push(slide);
   }
   return result;
 }
 
+/** Quantidade mínima de imagens: se houver menos, o carrossel completa com fotos do catálogo. */
 export const MAX_SLIDES = 5;
 
 /**
- * Coloca uma nova imagem no começo do carrossel. Se já houver 5, tira antes os espaços
- * preenchidos automaticamente com fotos do catálogo (ids "default-"). Devolve null se os 5
- * lugares já forem imagens escolhidas pelo administrador.
+ * Coloca uma nova imagem no começo do carrossel. Não há limite de imagens do administrador:
+ * as fotos preenchidas automaticamente com produtos do catálogo (ids "default-") saem para dar
+ * lugar às novas e só continuam enquanto houver menos de 5 imagens.
  */
-export function abrirVaga(slides: HomepageSlide[], nova: HomepageSlide): HomepageSlide[] | null {
+export function abrirVaga(slides: HomepageSlide[], nova: HomepageSlide): HomepageSlide[] {
   const resto = [...slides];
   while (resto.length >= MAX_SLIDES) {
     let i = -1;
     resto.forEach((s, idx) => {
       if (s.id.startsWith("default-")) i = idx;
     });
-    if (i < 0) return null;
+    if (i < 0) break;
     resto.splice(i, 1);
   }
   return [nova, ...resto];
+}
+
+export function semArtePromocao(slides: HomepageSlide[], productId: string): HomepageSlide[] {
+  return slides.filter((s) => !(s.promo && s.productId === productId));
+}
+
+/** Põe a arte da promoção no carrossel, trocando a que já existia para o mesmo produto. */
+export function comArtePromocao(slides: HomepageSlide[], nova: HomepageSlide): HomepageSlide[] {
+  return abrirVaga(semArtePromocao(slides, nova.productId), nova);
 }
