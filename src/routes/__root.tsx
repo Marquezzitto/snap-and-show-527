@@ -27,9 +27,7 @@ function NotFoundComponent() {
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Página não encontrada</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Esta página não existe ou foi movida.
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">Esta página não existe ou foi movida.</p>
         <div className="mt-6">
           <Link
             to="/"
@@ -104,6 +102,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", href: "/favicon-natal.png", type: "image/png" },
     ],
+    // Tag do Google (Google Ads / Analytics) — ID de acompanhamento G-P0ZE9XBMQX.
+    scripts: [
+      { src: "https://www.googletagmanager.com/gtag/js?id=G-P0ZE9XBMQX", async: true },
+      {
+        children:
+          "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-P0ZE9XBMQX');",
+      },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -140,14 +146,18 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <CatalogProvider><FavoritesProvider><CartProvider>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
-        <CartDrawer />
-        <WhatsAppBubble />
-        <Toaster position="top-center" />
-        <MobileNav />
-      </CartProvider></FavoritesProvider></CatalogProvider>
+      <CatalogProvider>
+        <FavoritesProvider>
+          <CartProvider>
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <Outlet />
+            <CartDrawer />
+            <WhatsAppBubble />
+            <Toaster position="top-center" />
+            <MobileNav />
+          </CartProvider>
+        </FavoritesProvider>
+      </CatalogProvider>
     </QueryClientProvider>
   );
 }
