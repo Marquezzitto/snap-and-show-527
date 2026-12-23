@@ -31,45 +31,78 @@ import {
 export function HomepageCarouselEditor() {
   const { slides, products, overrides, save, loading, error, retry } = useHomepageCarousel();
   const { promocoes, brindes } = useCatalog();
-  // Arrastar e soltar (mouse e toque): pelo "pegador" no topo de cada cartão.
-  const [arrastando, setArrastando] = useState<{ de: number; sobre: number } | null>(null);
-  function moverArrasto(e: React.PointerEvent) {
-    if (!arrastando) return;
-    const alvo = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-slide-index]");
-    const sobre = alvo ? Number((alvo as HTMLElement).dataset["slideIndex"]) : arrastando.sobre;
-    if (Number.isInteger(sobre) && sobre !== arrastando.sobre)
-      setArrastando({ ...arrastando, sobre });
-    if (e.clientY < 90) window.scrollBy(0, -14);
-    else if (e.clientY > window.innerHeight - 90) window.scrollBy(0, 14);
+  // Arrastar e soltar: o cartão inteiro arrasta com o mouse; no toque (celular), pela faixa do topo.
+  const [arrastando, setArrastandoEstado] = useState<{ de: number; sobre: number } | null>(null);
+  const arrastoRef = useRef<{ de: number; sobre: number } | null>(null);
+  function setArrastando(v: { de: number; sobre: number } | null) {
+    arrastoRef.current = v;
+    setArrastandoEstado(v);
   }
   function soltarArrasto() {
-    const atual = arrastando;
+    const atual = arrastoRef.current;
     setArrastando(null);
     if (atual && atual.de !== atual.sobre) void persist(moveSlide(slides, atual.de, atual.sobre));
+  }
+  function sobreCartao(i: number) {
+    const atual = arrastoRef.current;
+    if (atual && atual.sobre !== i) setArrastando({ ...atual, sobre: i });
+  }
+  function eventosDoCartao(i: number) {
+    return {
+      draggable: !busy,
+      onDragStart: (e: React.DragEvent) => {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", String(i));
+        setArrastando({ de: i, sobre: i });
+      },
+      onDragOver: (e: React.DragEvent) => {
+        if (!arrastoRef.current) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        sobreCartao(i);
+      },
+      onDrop: (e: React.DragEvent) => {
+        e.preventDefault();
+        soltarArrasto();
+      },
+      onDragEnd: () => setArrastando(null),
+    };
+  }
+  function moverToque(e: React.PointerEvent) {
+    if (!arrastoRef.current) return;
+    const alvo = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-slide-index]");
+    const sobre = alvo ? Number((alvo as HTMLElement).dataset["slideIndex"]) : NaN;
+    if (Number.isInteger(sobre)) sobreCartao(sobre);
+    if (e.clientY < 90) window.scrollBy(0, -14);
+    else if (e.clientY > window.innerHeight - 90) window.scrollBy(0, 14);
   }
   function pegador(i: number) {
     return (
       <div
         role="presentation"
-        title="Arraste para mudar a posição"
+        title="Arraste o cartão para mudar a posição"
         onPointerDown={(e) => {
-          if (busy) return;
+          if (busy || e.pointerType === "mouse") return; // mouse usa o arraste do cartão inteiro
           e.currentTarget.setPointerCapture(e.pointerId);
           setArrastando({ de: i, sobre: i });
         }}
-        onPointerMove={moverArrasto}
-        onPointerUp={soltarArrasto}
+        onPointerMove={moverToque}
+        onPointerUp={(e) => {
+          if (e.pointerType !== "mouse") soltarArrasto();
+        }}
         onPointerCancel={() => setArrastando(null)}
         className="flex cursor-grab touch-none select-none items-center justify-center gap-1 border-b border-border bg-secondary/60 py-1.5 text-xs text-muted-foreground active:cursor-grabbing"
       >
-        <GripHorizontal aria-hidden="true" className="h-4 w-4" /> Arraste para mudar a posição
+        <GripHorizontal aria-hidden="true" className="h-4 w-4" /> Arraste o cartão para mudar a
+        posição
       </div>
     );
   }
   function classeCartao(i: number, base: string) {
-    if (!arrastando) return base;
-    if (arrastando.de === i) return `${base} opacity-50`;
-    return arrastando.sobre === i ? `${base} ring-2 ring-accent` : base;
+    const b = `${base} cursor-grab`;
+    if (!arrastando) return b;
+    if (arrastando.de === i) return `${b} opacity-50`;
+    return arrastando.sobre === i ? `${b} ring-2 ring-accent` : b;
   }
   const comPromocao = products.filter((p) => promocoes[p.id] && p.precoAntes);
   const comBrinde = products.filter((p) => brindes[p.id]);
@@ -366,6 +399,7 @@ export function HomepageCarouselEditor() {
                 <article
                   key={slide.id}
                   data-slide-index={i}
+                  {...eventosDoCartao(i)}
                   aria-label={`${titulo}, posição ${i + 1} do carrossel`}
                   className={classeCartao(
                     i,
@@ -413,6 +447,7 @@ export function HomepageCarouselEditor() {
               <article
                 key={slide.id}
                 data-slide-index={i}
+                {...eventosDoCartao(i)}
                 aria-label={`Imagem ${i + 1} do carrossel`}
                 className={classeCartao(
                   i,
