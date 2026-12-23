@@ -8,6 +8,9 @@ import { abrirVaga, moveSlide, type HomepageSlide } from "@/lib/homepage-carouse
 import { prepararImagem } from "@/lib/imagem";
 import { getProductPhotos } from "@/data/productPhotos";
 import { BannerImage } from "./HomepageCarousel";
+import { PromoCarrosselImagem } from "./PromoCarrosselImagem";
+import { useCatalog } from "@/lib/catalog";
+import { brl } from "@/lib/pricing";
 import {
   MEDIDAS_ARTE,
   ehLinkExterno,
@@ -18,6 +21,9 @@ import {
 
 export function HomepageCarouselEditor() {
   const { slides, products, overrides, save, loading, error, retry } = useHomepageCarousel();
+  const { promocoes, brindes } = useCatalog();
+  const comPromocao = products.filter((p) => promocoes[p.id] && p.precoAntes);
+  const comBrinde = products.filter((p) => brindes[p.id]);
   const [busy, setBusy] = useState(false);
   const [productId, setProductId] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -121,6 +127,41 @@ export function HomepageCarouselEditor() {
       <h2 id="carousel-editor-title" className="text-xl font-bold">
         Carrossel da página inicial
       </h2>
+      <div className="mt-4 rounded-md border border-accent/40 bg-card p-4">
+        <h3 className="text-sm font-bold">Promoções ativas: publique no carrossel</h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Toda promoção criada na aba Promoções aparece aqui. Ela só entra no carrossel do site
+          depois que você publicar, com a foto do produto ou com uma arte feita pela IA.
+        </p>
+        {comPromocao.length + comBrinde.length === 0 && (
+          <p className="mt-3 text-sm text-muted-foreground">Nenhuma promoção ativa no momento.</p>
+        )}
+        <ul className="mt-3 space-y-3">
+          {comPromocao.map((p) => (
+            <li key={`promo-${p.id}`} className="rounded-md border border-border p-3">
+              <p className="text-sm font-semibold text-foreground">
+                {p.nome}
+                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                  promoção de preço · {brl(p.precoVista)}
+                  {p.precoAntes ? ` (antes ${brl(p.precoAntes)})` : ""}
+                </span>
+              </p>
+              <PromoCarrosselImagem tipo="promo" productId={p.id} nome={p.nome} />
+            </li>
+          ))}
+          {comBrinde.map((p) => (
+            <li key={`brinde-${p.id}`} className="rounded-md border border-border p-3">
+              <p className="text-sm font-semibold text-foreground">
+                {p.nome}
+                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                  2 por 1 (leva outro de brinde)
+                </span>
+              </p>
+              <PromoCarrosselImagem tipo="brinde" productId={p.id} nome={p.nome} />
+            </li>
+          ))}
+        </ul>
+      </div>
       <div className="mt-4 space-y-4 rounded-md border border-border bg-card p-4">
         <label className="block text-sm font-medium">
           1. Produto que a imagem vai abrir (opcional)
@@ -286,7 +327,7 @@ export function HomepageCarouselEditor() {
                     <p className="mt-1 text-xs text-muted-foreground">
                       {slide.auto === "natal"
                         ? "Mude a posição com as setas."
-                        : "Entra e sai sozinho com a promoção. Mude a posição com as setas; para encerrar, use a aba Promoções."}
+                        : "Publicada no carrossel. Mude a posição com as setas. Para tirar do carrossel, use o bloco “Promoções ativas”, acima."}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">

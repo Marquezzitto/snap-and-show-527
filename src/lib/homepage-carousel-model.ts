@@ -64,9 +64,11 @@ export function comArtePromocao(slides: HomepageSlide[], nova: HomepageSlide): H
 }
 
 /**
- * Junta os slides salvos com os slides automáticos ativos agora (promoções, 2 por 1 e Natal).
- * Os automáticos que ainda não têm posição salva entram no começo; os que deixaram de existir
- * (promoção encerrada) saem.
+ * Junta os slides salvos com os slides automáticos ativos agora.
+ * - Natal entra no começo por padrão, até o administrador escolher a posição dele.
+ * - Promoção de preço e 2 por 1 só entram quando o administrador publica no carrossel
+ *   (o item "promo:<produto>" / "brinde:<produto>" fica salvo na posição escolhida).
+ * - Os que deixaram de existir (promoção encerrada) saem.
  */
 export function mesclarAutomaticos(
   salvos: HomepageSlide[],
@@ -75,5 +77,25 @@ export function mesclarAutomaticos(
   const ativos = new Set(autos.map((a) => a.id));
   const mantidos = salvos.filter((s) => !s.auto || ativos.has(s.id));
   const jaSalvos = new Set(mantidos.map((s) => s.id));
-  return [...autos.filter((a) => !jaSalvos.has(a.id)), ...mantidos];
+  return [...autos.filter((a) => a.auto === "natal" && !jaSalvos.has(a.id)), ...mantidos];
+}
+
+/** Publica a promoção no carrossel usando a foto do produto (tira a arte da IA, se houver). */
+export function publicarFotoPromocao(
+  slides: HomepageSlide[],
+  tipo: "promo" | "brinde",
+  productId: string,
+): HomepageSlide[] {
+  const id = `${tipo}:${productId}`;
+  const marcador: HomepageSlide = { id, productId, imagePath: "", auto: tipo };
+  return [marcador, ...semArtePromocao(slides, productId).filter((s) => s.id !== id)];
+}
+
+/** Tira do carrossel a promoção (foto do produto e arte da IA). */
+export function tirarPromocaoDoCarrossel(
+  slides: HomepageSlide[],
+  tipo: "promo" | "brinde",
+  productId: string,
+): HomepageSlide[] {
+  return semArtePromocao(slides, productId).filter((s) => s.id !== `${tipo}:${productId}`);
 }

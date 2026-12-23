@@ -562,7 +562,11 @@ export function AdminPromocoes() {
                   </div>
                 </div>
               )}
-              <PromoCarrosselImagem productId={r.product_id} nome={nomeDe(r.product_id)} />
+              <PromoCarrosselImagem
+                tipo="promo"
+                productId={r.product_id}
+                nome={nomeDe(r.product_id)}
+              />
             </li>
           ))}
         </ul>

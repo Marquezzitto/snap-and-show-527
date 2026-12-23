@@ -484,7 +484,11 @@ export function AdminBrindes() {
                   </div>
                 </div>
               )}
-              <PromoCarrosselImagem productId={r.product_id} nome={nomeDe(r.product_id)} />
+              <PromoCarrosselImagem
+                tipo="brinde"
+                productId={r.product_id}
+                nome={nomeDe(r.product_id)}
+              />
             </li>
           ))}
         </ul>

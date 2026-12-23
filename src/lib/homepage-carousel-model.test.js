@@ -57,11 +57,11 @@ describe("abrirVaga", () => {
 
 describe("mesclarAutomaticos", () => {
   const slide = (id, extra = {}) => ({ id, productId: "", imagePath: "", ...extra });
-  test("automáticos sem posição salva entram no começo, na ordem padrão", async () => {
+  test("Natal entra no começo por padrão; promoção só entra depois de publicada", async () => {
     const { mesclarAutomaticos } = await import("./homepage-carousel-model");
     const autos = [slide("promo:a", { auto: "promo" }), slide("natal", { auto: "natal" })];
     const r = mesclarAutomaticos([slide("foto")], autos);
-    expect(r.map((x) => x.id)).toEqual(["promo:a", "natal", "foto"]);
+    expect(r.map((x) => x.id)).toEqual(["natal", "foto"]);
   });
   test("respeita a ordem salva pelo admin e remove promoção encerrada", async () => {
     const { mesclarAutomaticos } = await import("./homepage-carousel-model");
@@ -73,5 +73,12 @@ describe("mesclarAutomaticos", () => {
     ];
     const autos = [slide("promo:a", { auto: "promo" }), slide("natal", { auto: "natal" })];
     expect(mesclarAutomaticos(salvos, autos).map((x) => x.id)).toEqual(["foto", "natal", "promo:a"]);
+  });
+  test("publicar com a foto troca a arte da IA e tirar remove os dois", async () => {
+    const { publicarFotoPromocao, tirarPromocaoDoCarrossel } = await import("./homepage-carousel-model");
+    const base = [slide("arte", { productId: "m9", promo: true, imagePath: "a.jpg" }), slide("x")];
+    const pub = publicarFotoPromocao(base, "promo", "m9");
+    expect(pub.map((s) => s.id)).toEqual(["promo:m9", "x"]);
+    expect(tirarPromocaoDoCarrossel(pub, "promo", "m9").map((s) => s.id)).toEqual(["x"]);
   });
 });

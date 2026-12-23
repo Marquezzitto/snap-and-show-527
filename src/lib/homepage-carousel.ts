@@ -102,8 +102,11 @@ export function useHomepageCarousel() {
   /** Tira do carrossel a arte de uma promoção encerrada e apaga o arquivo enviado. */
   async function removerArtePromocao(productId: string) {
     const antigos = slides.filter((s) => s.promo && s.productId === productId);
-    if (antigos.length === 0) return;
-    await save(semArtePromocao(slides, productId));
+    const marcadores = slides.filter(
+      (s) => s.auto && s.id !== "natal" && s.productId === productId,
+    );
+    if (antigos.length === 0 && marcadores.length === 0) return;
+    await save(semArtePromocao(slides, productId).filter((s) => !marcadores.includes(s)));
     const arquivos = antigos.map((s) => s.imagePath).filter((x) => x && !/^https:\/\//i.test(x));
     if (arquivos.length > 0) await supabase.storage.from(BANNER_BUCKET).remove(arquivos);
   }
