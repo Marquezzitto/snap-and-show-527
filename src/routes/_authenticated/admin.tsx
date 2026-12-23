@@ -7,7 +7,6 @@ import { useEstoque, useIsAdmin } from "@/lib/estoque";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { useCatalog } from "@/lib/catalog";
 import { ProductEditor } from "@/components/site/ProductEditor";
-import { HomepageCarouselEditor } from "@/components/site/HomepageCarouselEditor";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
@@ -16,7 +15,10 @@ export const Route = createFileRoute("/_authenticated/admin")({
       { title: "Administração de estoque — Marks Imports" },
       { name: "description", content: "Gerencie o estoque dos produtos Marks Imports por cor." },
       { property: "og:title", content: "Administração de estoque — Marks Imports" },
-      { property: "og:description", content: "Gerencie o estoque dos produtos Marks Imports por cor." },
+      {
+        property: "og:description",
+        content: "Gerencie o estoque dos produtos Marks Imports por cor.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -86,16 +88,32 @@ function LinhaEstoque({
   );
 }
 
-function CardProdutoAdmin({ p, estoque, onSalvo }: { p: Produto; estoque: Record<string, number>; onSalvo: () => void }) {
+function CardProdutoAdmin({
+  p,
+  estoque,
+  onSalvo,
+}: {
+  p: Produto;
+  estoque: Record<string, number>;
+  onSalvo: () => void;
+}) {
   if (!p.codigo) return null;
 
   return (
     <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
       <div className="flex items-center gap-3 border-b border-border pb-3">
-        {p.imagem && <img src={p.imagem} alt="" className="h-12 w-12 rounded-lg bg-secondary object-contain p-1" />}
+        {p.imagem && (
+          <img
+            src={p.imagem}
+            alt=""
+            className="h-12 w-12 rounded-lg bg-secondary object-contain p-1"
+          />
+        )}
         <div>
           <h3 className="text-sm font-bold text-foreground">{p.nome}</h3>
-          <p className="text-xs text-muted-foreground">Cód: {p.codigo} — {p.categoria}</p>
+          <p className="text-xs text-muted-foreground">
+            Cód: {p.codigo} — {p.categoria}
+          </p>
         </div>
       </div>
 
@@ -134,11 +152,17 @@ function Admin() {
   const [busca, setBusca] = useState("");
 
   const lista = useMemo(
-    () => produtos.map((p) => products.find((visible) => visible.id === p.id) ?? p).filter((p) => p.codigo && `${p.nome} ${p.codigo}`.toLowerCase().includes(busca.toLowerCase())),
+    () =>
+      produtos
+        .map((p) => products.find((visible) => visible.id === p.id) ?? p)
+        .filter(
+          (p) => p.codigo && `${p.nome} ${p.codigo}`.toLowerCase().includes(busca.toLowerCase()),
+        ),
     [busca, products],
   );
 
-  if (checking || loading) return <div className="p-12 text-center text-muted-foreground">Carregando estoque...</div>;
+  if (checking || loading)
+    return <div className="p-12 text-center text-muted-foreground">Carregando estoque...</div>;
 
   if (!isAdmin) {
     return (
@@ -146,8 +170,12 @@ function Admin() {
         <SiteHeader />
         <div className="mx-auto max-w-md p-10 text-center">
           <h1 className="text-xl font-bold text-foreground">Acesso restrito</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Entre com a conta marksimportssp@gmail.com para gerenciar o estoque.</p>
-          <Link to="/" className="mt-4 inline-block text-accent">Voltar à loja</Link>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Entre com a conta marksimportssp@gmail.com para gerenciar o estoque.
+          </p>
+          <Link to="/" className="mt-4 inline-block text-accent">
+            Voltar à loja
+          </Link>
         </div>
       </div>
     );
@@ -159,19 +187,37 @@ function Admin() {
       <main className="mx-auto max-w-5xl px-4 py-8">
         <div className="mb-6 rounded-2xl border border-border bg-card p-5">
           <h2 className="text-xl font-bold">Gerenciar pedidos dos clientes</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Os itens, etapas de entrega, cancelamentos e notas fiscais estão na aba Meus pedidos.</p>
-          <Link to="/pedidos" className="mt-3 inline-block font-semibold text-accent">Abrir Meus pedidos</Link>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Os itens, etapas de entrega, cancelamentos e notas fiscais estão na aba Meus pedidos.
+          </p>
+          <Link to="/pedidos" className="mt-3 inline-block font-semibold text-accent">
+            Abrir Meus pedidos
+          </Link>
         </div>
         <div className="mb-6 rounded-2xl border border-border bg-card p-5">
           <h2 className="text-xl font-bold">Promoções</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Promoção de preço, 2 por 1, edição e prompts das artes ficam na aba Promoções.</p>
-          <Link to="/admin/promocoes" className="mt-3 inline-block font-semibold text-accent">Abrir Promoções</Link>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Promoção de preço, 2 por 1, edição e prompts das artes ficam na aba Promoções.
+          </p>
+          <Link to="/admin/promocoes" className="mt-3 inline-block font-semibold text-accent">
+            Abrir Promoções
+          </Link>
         </div>
-        <HomepageCarouselEditor />
+        <div className="mb-6 rounded-2xl border border-border bg-card p-5">
+          <h2 className="text-xl font-bold">Carrossel da página inicial</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Adicionar, trocar, ordenar e excluir imagens do carrossel ficam na aba Carrossel.
+          </p>
+          <Link to="/admin/carrossel" className="mt-3 inline-block font-semibold text-accent">
+            Abrir Carrossel
+          </Link>
+        </div>
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-black">Gerenciar produtos, fotos e estoque</h1>
-            <p className="text-xs text-muted-foreground">Edite o produto, fotos e a quantidade por cor. Estoque em branco significa sem limite.</p>
+            <p className="text-xs text-muted-foreground">
+              Edite o produto, fotos e a quantidade por cor. Estoque em branco significa sem limite.
+            </p>
           </div>
           <input
             type="text"

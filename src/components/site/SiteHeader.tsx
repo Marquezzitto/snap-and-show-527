@@ -20,36 +20,73 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-5 py-3">
           <Link to="/" className="mr-auto flex items-center gap-3">
-            <img src="/marks-logo-natal.png" alt="Marks Imports" className="h-11 w-11 rounded-lg object-cover" />
+            <img
+              src="/marks-logo-natal.png"
+              alt="Marks Imports"
+              className="h-11 w-11 rounded-lg object-cover"
+            />
             <div className="hidden sm:block">
               <p className="text-base font-black tracking-[0.2em] text-foreground">MARKS IMPORTS</p>
-              <p className="text-[10px] uppercase tracking-widest text-accent">Presentes de Natal</p>
+              <p className="text-[10px] uppercase tracking-widest text-accent">
+                Presentes de Natal
+              </p>
             </div>
           </Link>
           <nav className="flex max-w-full flex-wrap items-center gap-1 text-sm">
-            <Link to="/" className="rounded-lg px-3 py-2 text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }} activeOptions={{ exact: true }}>
+            <Link
+              to="/"
+              className="rounded-lg px-3 py-2 text-muted-foreground hover:text-foreground"
+              activeProps={{ className: "text-foreground" }}
+              activeOptions={{ exact: true }}
+            >
               Produtos
             </Link>
-            <Link to="/contato" className="rounded-lg px-3 py-2 text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }}>
+            <Link
+              to="/contato"
+              className="rounded-lg px-3 py-2 text-muted-foreground hover:text-foreground"
+              activeProps={{ className: "text-foreground" }}
+            >
               Fale Conosco
             </Link>
             {isAdmin && (
-              <Link to="/admin" className="rounded-lg px-3 py-2 font-semibold text-accent hover:text-foreground">
+              <Link
+                to="/admin"
+                className="rounded-lg px-3 py-2 font-semibold text-accent hover:text-foreground"
+              >
                 Estoque
               </Link>
             )}
             {isAdmin && (
-              <Link to="/admin/promocoes" className="rounded-lg px-3 py-2 font-semibold text-accent hover:text-foreground">
+              <Link
+                to="/admin/carrossel"
+                className="rounded-lg px-3 py-2 font-semibold text-accent hover:text-foreground"
+              >
+                Carrossel
+              </Link>
+            )}
+            {isAdmin && (
+              <Link
+                to="/admin/promocoes"
+                className="rounded-lg px-3 py-2 font-semibold text-accent hover:text-foreground"
+              >
                 Promoções
               </Link>
             )}
             {user && (
-              <Link to="/pedidos" aria-label="Meus pedidos" className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground" }}>
+              <Link
+                to="/pedidos"
+                aria-label="Meus pedidos"
+                className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-muted-foreground hover:text-foreground"
+                activeProps={{ className: "text-foreground" }}
+              >
                 <Package className="h-4 w-4" />
                 <span className="hidden lg:inline">Meus pedidos</span>
               </Link>
             )}
-            <Link to={user ? "/conta" : "/auth"} className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-muted-foreground hover:text-foreground">
+            <Link
+              to={user ? "/conta" : "/auth"}
+              className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-muted-foreground hover:text-foreground"
+            >
               <User className="h-4 w-4" />
               <span className="hidden sm:inline">{user ? "Minha conta" : "Entrar"}</span>
             </Link>
