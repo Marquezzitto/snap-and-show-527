@@ -236,7 +236,7 @@ export function HomepageCarousel() {
                       aria-label={`Ver a promoção 2 por 1 de ${pr.nome}`}
                       className="group block"
                     >
-                      <div className="grid min-h-[280px] grid-cols-1 items-center gap-4 p-6 sm:min-h-[380px] sm:grid-cols-[1.1fr_1fr] sm:p-12">
+                      <div className="grid min-h-[280px] grid-cols-1 items-center gap-4 overflow-hidden p-6 sm:h-[380px] sm:grid-cols-[1.1fr_1fr] sm:px-12 sm:py-8">
                         <div className="order-2 sm:order-1">
                           <p className="inline-block rounded-full bg-destructive px-3 py-1 text-xs font-black uppercase tracking-widest text-destructive-foreground">
                             Promoção · 2 por 1
@@ -258,7 +258,7 @@ export function HomepageCarousel() {
                             Aproveitar <ArrowRight className="h-4 w-4" />
                           </span>
                         </div>
-                        <div className="order-1 flex h-48 items-center justify-center sm:order-2 sm:h-80">
+                        <div className="order-1 flex h-48 items-center justify-center sm:order-2 sm:h-72">
                           <BannerImage
                             priority={index === 0}
                             path=""
@@ -289,7 +289,7 @@ export function HomepageCarousel() {
                       aria-label={`Ver promoção de ${pr.nome}`}
                       className="group block"
                     >
-                      <div className="grid min-h-[280px] grid-cols-1 items-center gap-4 p-6 sm:min-h-[380px] sm:grid-cols-[1.1fr_1fr] sm:p-12">
+                      <div className="grid min-h-[280px] grid-cols-1 items-center gap-4 overflow-hidden p-6 sm:h-[380px] sm:grid-cols-[1.1fr_1fr] sm:px-12 sm:py-8">
                         <div className="order-2 sm:order-1">
                           <p className="inline-block rounded-full bg-destructive px-3 py-1 text-xs font-black uppercase tracking-widest text-destructive-foreground">
                             Promoção · {descontoPercentual(pr.precoAntes ?? 0, pr.precoVista)}% OFF
@@ -313,7 +313,7 @@ export function HomepageCarousel() {
                             Aproveitar <ArrowRight className="h-4 w-4" />
                           </span>
                         </div>
-                        <div className="order-1 flex h-48 items-center justify-center sm:order-2 sm:h-80">
+                        <div className="order-1 flex h-48 items-center justify-center sm:order-2 sm:h-72">
                           <BannerImage
                             priority={index === 0}
                             path=""
@@ -342,7 +342,7 @@ export function HomepageCarousel() {
                       aria-label="Ver os produtos"
                       className="group block"
                     >
-                      <div className="relative aspect-[2/1] w-full bg-secondary sm:aspect-[3/1]">
+                      <div className="relative aspect-[2/1] w-full bg-secondary sm:aspect-auto sm:h-[380px]">
                         <BannerImage
                           priority={index === 1}
                           path={slide.imagePath}
@@ -363,7 +363,7 @@ export function HomepageCarousel() {
                     aria-roledescription="slide"
                     aria-label="Promoção de Natal Marks Imports"
                   >
-                    <div className="relative isolate flex min-h-[340px] items-center overflow-hidden bg-seasonal text-seasonal-foreground sm:min-h-[440px]">
+                    <div className="relative isolate flex min-h-[340px] items-center overflow-hidden bg-seasonal text-seasonal-foreground sm:h-[380px] sm:min-h-0">
                       <img
                         src={christmasImage.url}
                         alt="Presentes de Natal com laços e ramos de pinheiro"
@@ -420,7 +420,7 @@ export function HomepageCarousel() {
                     className="group block"
                   >
                     {imagePath ? (
-                      <div className="relative aspect-[2/1] w-full bg-secondary sm:aspect-[3/1]">
+                      <div className="relative aspect-[2/1] w-full bg-secondary sm:aspect-auto sm:h-[380px]">
                         <BannerImage
                           priority={index === 1}
                           path={imagePath}
@@ -433,7 +433,7 @@ export function HomepageCarousel() {
                         </span>
                       </div>
                     ) : (
-                      <div className="grid min-h-[280px] grid-cols-1 items-center gap-4 p-6 sm:min-h-[380px] sm:grid-cols-[1.1fr_1fr] sm:p-12">
+                      <div className="grid min-h-[280px] grid-cols-1 items-center gap-4 overflow-hidden p-6 sm:h-[380px] sm:grid-cols-[1.1fr_1fr] sm:px-12 sm:py-8">
                         <div className="order-2 sm:order-1">
                           <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-accent">
                             {product.categoria}
@@ -453,7 +453,7 @@ export function HomepageCarousel() {
                             Ver produto <ArrowRight className="h-4 w-4" />
                           </span>
                         </div>
-                        <div className="order-1 flex h-48 items-center justify-center sm:order-2 sm:h-80">
+                        <div className="order-1 flex h-48 items-center justify-center sm:order-2 sm:h-72">
                           <BannerImage
                             priority={index === 1}
                             path=""

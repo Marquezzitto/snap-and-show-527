@@ -13,7 +13,7 @@ export const MEDIDAS_ARTE = {
     largura: 1500,
     altura: 500,
     proporcao: "3:1",
-    dica: "Imagem horizontal. No celular as laterais são cortadas: deixe textos, preços e o produto na faixa central de 1000 x 500 px e não coloque nada importante nos 250 px de cada lado.",
+    dica: "Imagem horizontal. Todos os slides do site têm a mesma altura (380 px no computador). Em telas menores as laterais são cortadas: deixe textos, preços e o produto na faixa central de 1000 x 500 px e não coloque nada importante nos 250 px de cada lado.",
   },
   post: {
     nome: "Post do Instagram (feed)",
