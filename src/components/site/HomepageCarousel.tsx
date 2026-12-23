@@ -84,6 +84,9 @@ export function HomepageCarousel() {
   const { promocoes, brindes } = useCatalog();
   const [ref, api] = useEmblaCarousel({ loop: true });
   const [selected, setSelected] = useState(0);
+  // O carrossel acompanha a altura do slide visível (arte, promoção ou Natal têm alturas
+  // diferentes); sem isso, todos ficavam com a altura do maior e sobrava espaço vazio.
+  const [altura, setAltura] = useState<number | undefined>(undefined);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -152,6 +155,22 @@ export function HomepageCarousel() {
 
   useEffect(() => {
     if (!api) return;
+    const medir = () => {
+      const slide = api.slideNodes()[api.selectedScrollSnap()];
+      if (slide) setAltura(slide.offsetHeight);
+    };
+    medir();
+    api.on("select", medir).on("reInit", medir);
+    const observador = new ResizeObserver(medir);
+    api.slideNodes().forEach((slide) => observador.observe(slide));
+    return () => {
+      api.off("select", medir).off("reInit", medir);
+      observador.disconnect();
+    };
+  }, [api, slides.length]);
+
+  useEffect(() => {
+    if (!api) return;
     const sync = () => setSelected(api.selectedScrollSnap());
     sync();
     api.on("select", sync);
@@ -195,9 +214,10 @@ export function HomepageCarousel() {
       <div className="relative mx-auto max-w-6xl px-4 py-6 sm:py-10">
         <div
           ref={ref}
-          className="overflow-hidden rounded-2xl border border-border/60 bg-card/60 shadow-2xl backdrop-blur"
+          style={altura ? { height: altura } : undefined}
+          className="overflow-hidden rounded-2xl border border-border/60 bg-card/60 shadow-2xl backdrop-blur transition-[height] duration-300 motion-reduce:transition-none"
         >
-          <div className="flex touch-pan-y">
+          <div className="flex touch-pan-y items-start">
             {slides.map((slide, index) => {
               if (slide.kind === "brinde") {
                 const { product: pr, presente, fim, fallback: foto } = slide;
