@@ -1,5 +1,14 @@
 import { useRef, useState } from "react";
-import { ArrowUp, ArrowDown, Copy, ImagePlus, Link2, Replace, Trash2 } from "lucide-react";
+import {
+  ArrowUp,
+  ArrowDown,
+  Copy,
+  GripHorizontal,
+  ImagePlus,
+  Link2,
+  Replace,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,6 +31,46 @@ import {
 export function HomepageCarouselEditor() {
   const { slides, products, overrides, save, loading, error, retry } = useHomepageCarousel();
   const { promocoes, brindes } = useCatalog();
+  // Arrastar e soltar (mouse e toque): pelo "pegador" no topo de cada cartão.
+  const [arrastando, setArrastando] = useState<{ de: number; sobre: number } | null>(null);
+  function moverArrasto(e: React.PointerEvent) {
+    if (!arrastando) return;
+    const alvo = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-slide-index]");
+    const sobre = alvo ? Number((alvo as HTMLElement).dataset["slideIndex"]) : arrastando.sobre;
+    if (Number.isInteger(sobre) && sobre !== arrastando.sobre)
+      setArrastando({ ...arrastando, sobre });
+    if (e.clientY < 90) window.scrollBy(0, -14);
+    else if (e.clientY > window.innerHeight - 90) window.scrollBy(0, 14);
+  }
+  function soltarArrasto() {
+    const atual = arrastando;
+    setArrastando(null);
+    if (atual && atual.de !== atual.sobre) void persist(moveSlide(slides, atual.de, atual.sobre));
+  }
+  function pegador(i: number) {
+    return (
+      <div
+        role="presentation"
+        title="Arraste para mudar a posição"
+        onPointerDown={(e) => {
+          if (busy) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setArrastando({ de: i, sobre: i });
+        }}
+        onPointerMove={moverArrasto}
+        onPointerUp={soltarArrasto}
+        onPointerCancel={() => setArrastando(null)}
+        className="flex cursor-grab touch-none select-none items-center justify-center gap-1 border-b border-border bg-secondary/60 py-1.5 text-xs text-muted-foreground active:cursor-grabbing"
+      >
+        <GripHorizontal aria-hidden="true" className="h-4 w-4" /> Arraste para mudar a posição
+      </div>
+    );
+  }
+  function classeCartao(i: number, base: string) {
+    if (!arrastando) return base;
+    if (arrastando.de === i) return `${base} opacity-50`;
+    return arrastando.sobre === i ? `${base} ring-2 ring-accent` : base;
+  }
   const comPromocao = products.filter((p) => promocoes[p.id] && p.precoAntes);
   const comBrinde = products.filter((p) => brindes[p.id]);
   const [busy, setBusy] = useState(false);
@@ -316,10 +365,15 @@ export function HomepageCarouselEditor() {
               return (
                 <article
                   key={slide.id}
+                  data-slide-index={i}
                   aria-label={`${titulo}, posição ${i + 1} do carrossel`}
-                  className="flex flex-col justify-between gap-3 rounded-md border border-accent/40 bg-card p-3"
+                  className={classeCartao(
+                    i,
+                    "flex flex-col justify-between overflow-hidden rounded-md border border-accent/40 bg-card",
+                  )}
                 >
-                  <div>
+                  {pegador(i)}
+                  <div className="p-3">
                     <p className="text-xs font-semibold uppercase tracking-wider text-accent">
                       Automático · posição {i + 1}
                     </p>
@@ -330,7 +384,7 @@ export function HomepageCarouselEditor() {
                         : "Publicada no carrossel. Mude a posição com as setas. Para tirar do carrossel, use o bloco “Promoções ativas”, acima."}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 p-3 pt-0">
                     <Button
                       variant="outline"
                       size="icon"
@@ -358,9 +412,14 @@ export function HomepageCarouselEditor() {
             return (
               <article
                 key={slide.id}
+                data-slide-index={i}
                 aria-label={`Imagem ${i + 1} do carrossel`}
-                className="overflow-hidden rounded-md border border-border bg-card"
+                className={classeCartao(
+                  i,
+                  "overflow-hidden rounded-md border border-border bg-card",
+                )}
               >
+                {pegador(i)}
                 <BannerImage
                   path={slide.imagePath}
                   fallback={
