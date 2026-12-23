@@ -4,6 +4,11 @@ export interface HomepageSlide {
   imagePath: string;
   /** Arte (feita pela IA) de uma promoção: aparece no lugar do slide automático da promoção. */
   promo?: boolean;
+  /**
+   * Slide automático (não é uma imagem enviada): promoção de preço, 2 por 1 ou Natal.
+   * Existe só para o administrador poder escolher a posição de cada um.
+   */
+  auto?: "promo" | "brinde" | "natal";
 }
 
 export function productSlidePath(slide: HomepageSlide) {
@@ -56,4 +61,19 @@ export function semArtePromocao(slides: HomepageSlide[], productId: string): Hom
 /** Põe a arte da promoção no carrossel, trocando a que já existia para o mesmo produto. */
 export function comArtePromocao(slides: HomepageSlide[], nova: HomepageSlide): HomepageSlide[] {
   return abrirVaga(semArtePromocao(slides, nova.productId), nova);
+}
+
+/**
+ * Junta os slides salvos com os slides automáticos ativos agora (promoções, 2 por 1 e Natal).
+ * Os automáticos que ainda não têm posição salva entram no começo; os que deixaram de existir
+ * (promoção encerrada) saem.
+ */
+export function mesclarAutomaticos(
+  salvos: HomepageSlide[],
+  autos: HomepageSlide[],
+): HomepageSlide[] {
+  const ativos = new Set(autos.map((a) => a.id));
+  const mantidos = salvos.filter((s) => !s.auto || ativos.has(s.id));
+  const jaSalvos = new Set(mantidos.map((s) => s.id));
+  return [...autos.filter((a) => !jaSalvos.has(a.id)), ...mantidos];
 }

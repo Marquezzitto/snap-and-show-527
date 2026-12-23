@@ -2,7 +2,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getProductPhotos } from "@/data/productPhotos";
 import { useCatalog } from "@/lib/catalog";
-import { completarSlides, semArtePromocao, type HomepageSlide } from "./homepage-carousel-model";
+import {
+  completarSlides,
+  mesclarAutomaticos,
+  semArtePromocao,
+  type HomepageSlide,
+} from "./homepage-carousel-model";
 import { brindeAtivo, promocaoAtiva } from "./promocoes";
 
 export const BANNER_BUCKET = "homepage-banners";
@@ -30,12 +35,16 @@ export function useHomepageCarousel() {
           typeof id === "string" &&
           typeof productId === "string" &&
           typeof imagePath === "string"
-        )
-          result.push(
-            slide["promo"] === true
-              ? { id, productId, imagePath, promo: true }
-              : { id, productId, imagePath },
-          );
+        ) {
+          const auto = slide["auto"];
+          result.push({
+            id,
+            productId,
+            imagePath,
+            ...(slide["promo"] === true ? { promo: true } : {}),
+            ...(auto === "promo" || auto === "brinde" || auto === "natal" ? { auto } : {}),
+          });
+        }
       }
       return result;
     },
@@ -44,10 +53,34 @@ export function useHomepageCarousel() {
     .filter((p) => getProductPhotos(p, overrides[p.id]).gallery.length > 0)
     .slice(0, 10)
     .map((p) => ({ id: `default-${p.id}`, productId: p.id, imagePath: "" }));
+  // Slides automáticos de agora: promoções de preço, 2 por 1 e Natal (a posição é do admin).
+  const autos: HomepageSlide[] = [
+    ...products
+      .filter((p) => promocoes[p.id] && p.precoAntes)
+      .map((p) => ({
+        id: `promo:${p.id}`,
+        productId: p.id,
+        imagePath: "",
+        auto: "promo" as const,
+      })),
+    ...products
+      .filter((p) => brindes[p.id])
+      .map((p) => ({
+        id: `brinde:${p.id}`,
+        productId: p.id,
+        imagePath: "",
+        auto: "brinde" as const,
+      })),
+    { id: "natal", productId: "", imagePath: "", auto: "natal" as const },
+  ];
   const slides =
-    query.isPending || query.isError ? [] : completarSlides(query.data ?? [], defaults);
+    query.isPending || query.isError
+      ? []
+      : completarSlides(mesclarAutomaticos(query.data ?? [], autos), defaults);
+  // Enquanto carrega (ou se falhar), o site mostra a ordem padrão em vez de ficar vazio.
+  const paraExibir = query.isPending || query.isError ? mesclarAutomaticos([], autos) : slides;
   const visibleSlides = completarSlides(
-    slides.filter(
+    paraExibir.filter(
       (slide) =>
         (slide.productId === "" || products.some((p) => p.id === slide.productId)) &&
         // A arte de uma promoção só aparece enquanto a promoção (preço ou 2 por 1) está ativa.

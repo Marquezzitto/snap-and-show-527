@@ -54,3 +54,24 @@ describe("abrirVaga", () => {
     expect(semArtePromocao(r, "m9").some((x) => x.promo)).toBe(false);
   });
 });
+
+describe("mesclarAutomaticos", () => {
+  const slide = (id, extra = {}) => ({ id, productId: "", imagePath: "", ...extra });
+  test("automáticos sem posição salva entram no começo, na ordem padrão", async () => {
+    const { mesclarAutomaticos } = await import("./homepage-carousel-model");
+    const autos = [slide("promo:a", { auto: "promo" }), slide("natal", { auto: "natal" })];
+    const r = mesclarAutomaticos([slide("foto")], autos);
+    expect(r.map((x) => x.id)).toEqual(["promo:a", "natal", "foto"]);
+  });
+  test("respeita a ordem salva pelo admin e remove promoção encerrada", async () => {
+    const { mesclarAutomaticos } = await import("./homepage-carousel-model");
+    const salvos = [
+      slide("foto"),
+      slide("natal", { auto: "natal" }),
+      slide("promo:velha", { auto: "promo" }),
+      slide("promo:a", { auto: "promo" }),
+    ];
+    const autos = [slide("promo:a", { auto: "promo" }), slide("natal", { auto: "natal" })];
+    expect(mesclarAutomaticos(salvos, autos).map((x) => x.id)).toEqual(["foto", "natal", "promo:a"]);
+  });
+});

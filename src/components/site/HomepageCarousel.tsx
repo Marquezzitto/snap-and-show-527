@@ -99,40 +99,42 @@ export function HomepageCarousel() {
     [visible],
   );
   const slides = useMemo<Slide[]>(
-    () => [
-      ...products.flatMap((product) => {
-        const promo = promocoes[product.id];
-        if (!promo || !product.precoAntes || comArte.has(product.id)) return [];
-        return [
-          {
-            kind: "promo" as const,
-            id: `promo-${product.id}`,
-            product,
-            fim: promo.ends_at,
-            fallback: getProductPhotos(product, overrides[product.id]).gallery[0],
-          },
-        ];
-      }),
-      ...products.flatMap((product) => {
-        const b = brindes[product.id];
-        if (!b || comArte.has(product.id)) return [];
-        const presente = textoBrinde(
-          products.find((x) => x.id === b.brinde_product_id)?.nome ?? "um brinde",
-          b,
-        );
-        return [
-          {
-            kind: "brinde" as const,
-            id: `brinde-${product.id}`,
-            product,
-            presente,
-            fim: b.ends_at,
-            fallback: getProductPhotos(product, overrides[product.id]).gallery[0],
-          },
-        ];
-      }),
-      { kind: "natal", id: "natal" },
-      ...visible.flatMap((s): Slide[] => {
+    () =>
+      visible.flatMap((s): Slide[] => {
+        if (s.auto === "natal") return [{ kind: "natal", id: "natal" }];
+        if (s.auto === "promo") {
+          const product = products.find((p) => p.id === s.productId);
+          const promo = promocoes[s.productId];
+          if (!product || !promo || !product.precoAntes || comArte.has(product.id)) return [];
+          return [
+            {
+              kind: "promo" as const,
+              id: `promo-${product.id}`,
+              product,
+              fim: promo.ends_at,
+              fallback: getProductPhotos(product, overrides[product.id]).gallery[0],
+            },
+          ];
+        }
+        if (s.auto === "brinde") {
+          const product = products.find((p) => p.id === s.productId);
+          const b = brindes[s.productId];
+          if (!product || !b || comArte.has(product.id)) return [];
+          const presente = textoBrinde(
+            products.find((x) => x.id === b.brinde_product_id)?.nome ?? "um brinde",
+            b,
+          );
+          return [
+            {
+              kind: "brinde" as const,
+              id: `brinde-${product.id}`,
+              product,
+              presente,
+              fim: b.ends_at,
+              fallback: getProductPhotos(product, overrides[product.id]).gallery[0],
+            },
+          ];
+        }
         // Arte sem produto vinculado: abre a lista de produtos da página.
         if (s.productId === "") {
           return s.imagePath ? [{ kind: "arte" as const, id: s.id, imagePath: s.imagePath }] : [];
@@ -149,7 +151,6 @@ export function HomepageCarousel() {
           },
         ];
       }),
-    ],
     [visible, products, overrides, promocoes, brindes, comArte],
   );
 

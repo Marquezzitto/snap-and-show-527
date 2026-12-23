@@ -265,6 +265,55 @@ export function HomepageCarouselEditor() {
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {slides.map((slide, i) => {
             const product = products.find((p) => p.id === slide.productId);
+            if (slide.auto) {
+              const titulo =
+                slide.auto === "natal"
+                  ? "Promoção de Natal (slide fixo do site)"
+                  : slide.auto === "promo"
+                    ? `Promoção de preço: ${product?.nome ?? "produto"}`
+                    : `2 por 1: ${product?.nome ?? "produto"}`;
+              return (
+                <article
+                  key={slide.id}
+                  aria-label={`${titulo}, posição ${i + 1} do carrossel`}
+                  className="flex flex-col justify-between gap-3 rounded-md border border-accent/40 bg-card p-3"
+                >
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+                      Automático · posição {i + 1}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-foreground">{titulo}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {slide.auto === "natal"
+                        ? "Mude a posição com as setas."
+                        : "Entra e sai sozinho com a promoção. Mude a posição com as setas; para encerrar, use a aba Promoções."}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      title="Mover antes"
+                      aria-label={`Mover ${titulo} antes`}
+                      disabled={busy || i === 0}
+                      onClick={() => void persist(moveSlide(slides, i, i - 1))}
+                    >
+                      <ArrowUp className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      title="Mover depois"
+                      aria-label={`Mover ${titulo} depois`}
+                      disabled={busy || i === slides.length - 1}
+                      onClick={() => void persist(moveSlide(slides, i, i + 1))}
+                    >
+                      <ArrowDown className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </article>
+              );
+            }
             return (
               <article
                 key={slide.id}
