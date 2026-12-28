@@ -252,7 +252,7 @@ export const obterPedidoAdmin = createServerFn({ method: "GET" })
     await exigirAdmin(context.userId, context.supabase);
     const { data: pedido, error } = await context.supabase
       .from("orders")
-      .select("numero, created_at, subtotal, frete, frete_servico, total, payment_status, paid_at, mp_payment_id, email_enviado, cliente, customer_document, invoice_number, invoice_email_sent_at, itens, fulfillment_status, fulfillment_note, customer_hidden, cancellation_status, cancellation_reason, cancellation_requested_at, cancellation_decided_at, cancellation_stock_restored_at")
+      .select("numero, created_at, subtotal, cupom_codigo, desconto, frete, frete_servico, total, payment_status, paid_at, mp_payment_id, email_enviado, cliente, customer_document, invoice_number, invoice_email_sent_at, itens, fulfillment_status, fulfillment_note, customer_hidden, cancellation_status, cancellation_reason, cancellation_requested_at, cancellation_decided_at, cancellation_stock_restored_at")
       .eq("numero", data.numero)
       .maybeSingle();
     if (error) throw new Error("Não foi possível carregar o pedido.");

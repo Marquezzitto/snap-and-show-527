@@ -21,6 +21,7 @@ import { Route as AuthenticatedContaRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedPedidosRouteImport } from './routes/_authenticated/pedidos'
 import { Route as ProdutoProductIdRouteImport } from './routes/produto.$productId'
 import { Route as AuthenticatedAdminCarrosselRouteImport } from './routes/_authenticated/admin_.carrossel'
+import { Route as AuthenticatedAdminCuponsRouteImport } from './routes/_authenticated/admin_.cupons'
 import { Route as AuthenticatedAdminPromocoesRouteImport } from './routes/_authenticated/admin_.promocoes'
 import { Route as AuthenticatedPedidoNumeroRouteImport } from './routes/_authenticated/pedido.$numero'
 import { Route as ApiPublicMercadopagoWebhookRouteImport } from './routes/api/public/mercadopago-webhook'
@@ -86,6 +87,12 @@ const AuthenticatedAdminCarrosselRoute =
     path: '/admin/carrossel',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminCuponsRoute =
+  AuthenticatedAdminCuponsRouteImport.update({
+    id: '/admin_/cupons',
+    path: '/admin/cupons',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminPromocoesRoute =
   AuthenticatedAdminPromocoesRouteImport.update({
     id: '/admin_/promocoes',
@@ -123,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/pedidos': typeof AuthenticatedPedidosRoute
   '/produto/$productId': typeof ProdutoProductIdRoute
   '/admin/carrossel': typeof AuthenticatedAdminCarrosselRoute
+  '/admin/cupons': typeof AuthenticatedAdminCuponsRoute
   '/admin/promocoes': typeof AuthenticatedAdminPromocoesRoute
   '/pedido/$numero': typeof AuthenticatedPedidoNumeroRoute
   '/api/public/mercadopago-webhook': typeof ApiPublicMercadopagoWebhookRoute
@@ -140,6 +148,7 @@ export interface FileRoutesByTo {
   '/pedidos': typeof AuthenticatedPedidosRoute
   '/produto/$productId': typeof ProdutoProductIdRoute
   '/admin/carrossel': typeof AuthenticatedAdminCarrosselRoute
+  '/admin/cupons': typeof AuthenticatedAdminCuponsRoute
   '/admin/promocoes': typeof AuthenticatedAdminPromocoesRoute
   '/pedido/$numero': typeof AuthenticatedPedidoNumeroRoute
   '/api/public/mercadopago-webhook': typeof ApiPublicMercadopagoWebhookRoute
@@ -159,6 +168,7 @@ export interface FileRoutesById {
   '/_authenticated/pedidos': typeof AuthenticatedPedidosRoute
   '/produto/$productId': typeof ProdutoProductIdRoute
   '/_authenticated/admin_/carrossel': typeof AuthenticatedAdminCarrosselRoute
+  '/_authenticated/admin_/cupons': typeof AuthenticatedAdminCuponsRoute
   '/_authenticated/admin_/promocoes': typeof AuthenticatedAdminPromocoesRoute
   '/_authenticated/pedido/$numero': typeof AuthenticatedPedidoNumeroRoute
   '/api/public/mercadopago-webhook': typeof ApiPublicMercadopagoWebhookRoute
@@ -178,6 +188,7 @@ export interface FileRouteTypes {
     | '/pedidos'
     | '/produto/$productId'
     | '/admin/carrossel'
+    | '/admin/cupons'
     | '/admin/promocoes'
     | '/pedido/$numero'
     | '/api/public/mercadopago-webhook'
@@ -195,6 +206,7 @@ export interface FileRouteTypes {
     | '/pedidos'
     | '/produto/$productId'
     | '/admin/carrossel'
+    | '/admin/cupons'
     | '/admin/promocoes'
     | '/pedido/$numero'
     | '/api/public/mercadopago-webhook'
@@ -213,6 +225,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pedidos'
     | '/produto/$productId'
     | '/_authenticated/admin_/carrossel'
+    | '/_authenticated/admin_/cupons'
     | '/_authenticated/admin_/promocoes'
     | '/_authenticated/pedido/$numero'
     | '/api/public/mercadopago-webhook'
@@ -316,6 +329,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCarrosselRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin_/cupons': {
+      id: '/_authenticated/admin_/cupons'
+      path: '/admin/cupons'
+      fullPath: '/admin/cupons'
+      preLoaderRoute: typeof AuthenticatedAdminCuponsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin_/promocoes': {
       id: '/_authenticated/admin_/promocoes'
       path: '/admin/promocoes'
@@ -353,6 +373,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedContaRoute: typeof AuthenticatedContaRoute
   AuthenticatedPedidosRoute: typeof AuthenticatedPedidosRoute
   AuthenticatedAdminCarrosselRoute: typeof AuthenticatedAdminCarrosselRoute
+  AuthenticatedAdminCuponsRoute: typeof AuthenticatedAdminCuponsRoute
   AuthenticatedAdminPromocoesRoute: typeof AuthenticatedAdminPromocoesRoute
   AuthenticatedPedidoNumeroRoute: typeof AuthenticatedPedidoNumeroRoute
   AuthenticatedAdminPedidoNumeroRoute: typeof AuthenticatedAdminPedidoNumeroRoute
@@ -364,6 +385,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedContaRoute: AuthenticatedContaRoute,
   AuthenticatedPedidosRoute: AuthenticatedPedidosRoute,
   AuthenticatedAdminCarrosselRoute: AuthenticatedAdminCarrosselRoute,
+  AuthenticatedAdminCuponsRoute: AuthenticatedAdminCuponsRoute,
   AuthenticatedAdminPromocoesRoute: AuthenticatedAdminPromocoesRoute,
   AuthenticatedPedidoNumeroRoute: AuthenticatedPedidoNumeroRoute,
   AuthenticatedAdminPedidoNumeroRoute: AuthenticatedAdminPedidoNumeroRoute,

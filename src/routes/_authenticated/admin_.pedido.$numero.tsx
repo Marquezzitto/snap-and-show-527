@@ -387,6 +387,7 @@ function DetalhePedido({ pedido }: { pedido: PedidoDetalhe }) {
             <ItensDoPedido itens={pedido.itens} />
             <dl className="mt-2 border-t border-border pt-3">
               <Linha rotulo="Subtotal">{brl(Number(pedido.subtotal))}</Linha>
+              {pedido.cupom_codigo && <Linha rotulo={`Cupom ${pedido.cupom_codigo}`}>desconto de {brl(Number(pedido.desconto))} já aplicado nos itens</Linha>}
               <Linha rotulo="Frete">
                 {pedido.frete === null ? "A calcular" : brl(Number(pedido.frete))}
               </Linha>

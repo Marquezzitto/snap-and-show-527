@@ -27,6 +27,7 @@ import {
 import {
   calcularFrete,
   criarPedido,
+  validarCupom,
 } from "@/lib/pedido.functions";
 
 export const Route = createFileRoute("/_authenticated/checkout")({
@@ -87,6 +88,11 @@ function Checkout() {
 
   const cotar = useServerFn(calcularFrete);
   const criar = useServerFn(criarPedido);
+  const conferirCupom = useServerFn(validarCupom);
+  const [codigoCupom, setCodigoCupom] = useState("");
+  const [cupom, setCupom] = useState<{ codigo: string; percentual: number; desconto: number; expiraEm: string } | null>(null);
+  const [conferindoCupom, setConferindoCupom] = useState(false);
+  const [erroCupom, setErroCupom] = useState("");
 
   const gratis = subtotal >= FRETE_GRATIS_MIN;
 
@@ -123,6 +129,35 @@ function Checkout() {
       });
   }, [modalidade, perfil?.cep, gratis, items, cotar]);
 
+  async function aplicarCupom() {
+    if (!codigoCupom.trim()) return;
+    setConferindoCupom(true);
+    setErroCupom("");
+    try {
+      setCupom(await conferirCupom({ data: { codigo: codigoCupom, itens: normalizarItens(items) } }));
+    } catch (e) {
+      setCupom(null);
+      setErroCupom(e instanceof Error ? e.message : "Não foi possível aplicar o cupom.");
+    } finally {
+      setConferindoCupom(false);
+    }
+  }
+
+  // Se o carrinho mudar, o desconto é recalculado (ou o cupom sai, se a compra deixar de valer).
+  const chaveCarrinho = JSON.stringify(normalizarItens(items));
+  useEffect(() => {
+    if (!cupom) return;
+    conferirCupom({ data: { codigo: cupom.codigo, itens: normalizarItens(items) } })
+      .then(setCupom)
+      .catch((e) => {
+        setCupom(null);
+        setErroCupom(e instanceof Error ? e.message : "O cupom não vale mais para este carrinho.");
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveCarrinho]);
+
+  const desconto = cupom?.desconto ?? 0;
+
   const frete = modalidade === "retirada" || gratis
     ? 0
     : opcoes.find((opcao) => opcao.id === freteId)?.preco ?? null;
@@ -141,6 +176,7 @@ function Checkout() {
           itens: normalizarItens(items),
           freteId: modalidade === "retirada" ? null : freteId,
           modalidade,
+          cupom: cupom?.codigo,
           documentoFiscal: normalizarDocumentoFiscal(documentoFiscal),
         },
       });
@@ -371,6 +407,40 @@ function Checkout() {
             </span>
           </div>
 
+          <div className="mt-4 rounded-xl border border-dashed border-border p-3">
+            <label htmlFor="cupom" className="text-xs font-semibold text-foreground">Cupom de desconto</label>
+            {cupom ? (
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-accent">{cupom.codigo} — {cupom.percentual}% OFF</span>
+                <button type="button" onClick={() => { setCupom(null); setCodigoCupom(""); setErroCupom(""); }} className="text-xs text-muted-foreground underline">Remover</button>
+              </div>
+            ) : (
+              <div className="mt-2 flex gap-2">
+                <input
+                  id="cupom"
+                  value={codigoCupom}
+                  onChange={(e) => setCodigoCupom(e.target.value.toUpperCase())}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void aplicarCupom(); } }}
+                  maxLength={30}
+                  placeholder="MARKS10-XXXXXX"
+                  className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                />
+                <button type="button" onClick={aplicarCupom} disabled={conferindoCupom || !codigoCupom.trim()} className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+                  {conferindoCupom ? "..." : "Aplicar"}
+                </button>
+              </div>
+            )}
+            {erroCupom && <p className="mt-2 text-xs text-destructive">{erroCupom}</p>}
+            {!cupom && !erroCupom && <p className="mt-2 text-[11px] text-muted-foreground">Cupom pessoal, de uso único, válido por 30 dias e para compras com pelo menos 1 smartwatch.</p>}
+          </div>
+
+          {cupom && (
+            <div className="mt-3 flex justify-between">
+              <span className="text-muted-foreground">Desconto ({cupom.percentual}%)</span>
+              <span className="font-semibold text-accent">- {brl(desconto)}</span>
+            </div>
+          )}
+
           <div className="mt-2 flex justify-between">
             <span className="text-muted-foreground">
               Frete
@@ -403,7 +473,7 @@ function Checkout() {
             <b className="text-foreground">Total</b>
 
             <b className="text-foreground">
-              {brl(subtotal + (frete ?? 0))}
+              {brl(subtotal - desconto + (frete ?? 0))}
             </b>
           </div>
 

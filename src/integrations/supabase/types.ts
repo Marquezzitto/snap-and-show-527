@@ -93,8 +93,10 @@ export type Database = {
           cancellation_stock_restored_at: string | null
           cliente: NonNullable<Json>
           created_at: string
+          cupom_codigo: string | null
           customer_document: string
           customer_hidden: boolean
+          desconto: number
           email_enviado: boolean
           frete: number | null
           frete_servico: string | null
@@ -123,6 +125,8 @@ export type Database = {
           cancellation_stock_restored_at?: string | null
           cliente: NonNullable<Json>
           created_at?: string
+          cupom_codigo?: string | null
+          desconto?: number
           customer_document?: string
           customer_hidden?: boolean
           email_enviado?: boolean
@@ -152,6 +156,8 @@ export type Database = {
           cancellation_stock_restored_at?: string | null
           cliente?: NonNullable<Json>
           created_at?: string
+          cupom_codigo?: string | null
+          desconto?: number
           customer_document?: string
           customer_hidden?: boolean
           email_enviado?: boolean
@@ -291,6 +297,37 @@ export type Database = {
           ends_at?: string
           id?: string
           product_id?: string
+        }
+        Relationships: []
+      }
+      cupons: {
+        Row: {
+          codigo: string
+          criado_em: string
+          criado_por: string | null
+          expira_em: string
+          id: string
+          instagram: string
+          percentual: number
+        }
+        ComputedFields: never
+        Insert: {
+          codigo: string
+          criado_em?: string
+          criado_por?: string | null
+          expira_em: string
+          id?: string
+          instagram?: string
+          percentual?: number
+        }
+        Update: {
+          codigo?: string
+          criado_em?: string
+          criado_por?: string | null
+          expira_em?: string
+          id?: string
+          instagram?: string
+          percentual?: number
         }
         Relationships: []
       }

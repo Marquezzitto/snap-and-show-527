@@ -204,6 +204,15 @@ function Admin() {
           </Link>
         </div>
         <div className="mb-6 rounded-2xl border border-border bg-card p-5">
+          <h2 className="text-xl font-bold">Cupons de desconto</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Gere o cupom de 10% (válido por 30 dias) para quem participou da campanha e acompanhe quais já foram usados.
+          </p>
+          <Link to="/admin/cupons" className="mt-3 inline-block font-semibold text-accent">
+            Abrir Cupons
+          </Link>
+        </div>
+        <div className="mb-6 rounded-2xl border border-border bg-card p-5">
           <h2 className="text-xl font-bold">Carrossel da página inicial</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Adicionar, trocar, ordenar e excluir imagens do carrossel ficam na aba Carrossel.

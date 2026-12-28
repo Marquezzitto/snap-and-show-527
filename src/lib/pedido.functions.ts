@@ -8,6 +8,8 @@ import { cotarFrete } from "./frete.server";
 import { enviarEmailLoja, esc } from "./email.server";
 import { documentoFiscalValido, normalizarDocumentoFiscal } from "./documento-fiscal";
 
+import { RESERVA_CUPOM_HORAS, aplicarDescontoCupom } from "./cupom";
+import { resolverCupom } from "./cupom.server";
 import { cadastroParaPedidoCompleto, resolverFretePedido, ENDERECO_RETIRADA, ORIENTACAO_RETIRADA } from "./entrega";
 
 const FRETE_GRATIS_MIN = 420;
@@ -91,8 +93,21 @@ async function calcular(itens: z.infer<typeof itensSchema>) {
   const subtotal = linhas.reduce((s, l) => s + l.total, 0);
   const qtd = linhas.filter((l) => !(l.total === 0 && l.codigo === "")).reduce((s, l) => s + l.qtd, 0);
 
-  return { linhas, subtotal, qtd };
+  const categorias = itens.map((i) => produtos.find((x) => x.id === i.id)?.categoria ?? "");
+
+  return { linhas, subtotal, qtd, categorias };
 }
+
+export const validarCupom = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ codigo: z.string().max(60), itens: itensSchema }).parse(d))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { linhas, categorias } = await calcular(data.itens);
+    const cupom = await resolverCupom(supabaseAdmin, data.codigo, categorias);
+    const { desconto } = aplicarDescontoCupom(linhas, cupom.percentual);
+    return { codigo: cupom.codigo, percentual: cupom.percentual, desconto, expiraEm: cupom.expiraEm };
+  });
 
 export const calcularFrete = createServerFn({ method: "POST" })
   .inputValidator((d) =>
@@ -141,6 +156,7 @@ export const criarPedido = createServerFn({ method: "POST" })
         itens: itensSchema,
         freteId: z.string().max(20).nullable(),
         modalidade: z.enum(["entrega", "retirada"]).default("entrega"),
+        cupom: z.string().max(60).optional(),
         documentoFiscal: z.string().trim().min(11).max(14).refine(documentoFiscalValido, "Informe um CPF ou CNPJ válido."),
       })
       .parse(d),
@@ -160,7 +176,11 @@ export const criarPedido = createServerFn({ method: "POST" })
       throw new Error(data.modalidade === "retirada" ? "Preencha nome, e-mail e telefone antes de finalizar" : "Complete seu cadastro antes de finalizar");
     }
 
-    const { linhas, subtotal, qtd } = await calcular(data.itens);
+    const calculado = await calcular(data.itens);
+    const qtd = calculado.qtd;
+    let linhas = calculado.linhas;
+    // O frete grátis segue o valor dos produtos antes do desconto, como no site.
+    const subtotalBruto = calculado.subtotal;
 
     if (!linhas.length) {
       throw new Error("Carrinho vazio");
@@ -204,16 +224,27 @@ export const criarPedido = createServerFn({ method: "POST" })
       }
     }
 
+    const { supabaseAdmin } = await import(
+      "@/integrations/supabase/client.server"
+    );
+
+    let cupomCodigo: string | null = null;
+    let desconto = 0;
+    if (data.cupom?.trim()) {
+      const cupom = await resolverCupom(supabaseAdmin, data.cupom, calculado.categorias);
+      const aplicado = aplicarDescontoCupom(linhas, cupom.percentual);
+      linhas = aplicado.linhas;
+      desconto = aplicado.desconto;
+      cupomCodigo = cupom.codigo;
+    }
+    const subtotal = linhas.reduce((soma, l) => soma + l.total, 0);
+
     const { frete, servico: freteServico } = await resolverFretePedido(
-      data.modalidade, subtotal, data.freteId,
+      data.modalidade, subtotalBruto, data.freteId,
       () => cotarFrete(perfil.cep, qtd, subtotal),
     );
 
     const total = subtotal + (frete ?? 0);
-
-    const { supabaseAdmin } = await import(
-      "@/integrations/supabase/client.server"
-    );
 
     const cliente = {
       nome: perfil.nome,
@@ -241,6 +272,8 @@ export const criarPedido = createServerFn({ method: "POST" })
         frete,
         frete_servico: freteServico,
         total,
+        cupom_codigo: cupomCodigo,
+        desconto,
       });
 
       if (!error) break;
@@ -254,6 +287,22 @@ export const criarPedido = createServerFn({ method: "POST" })
 
     if (!numero) {
       throw new Error("Não foi possível gerar o número do orçamento");
+    }
+
+    if (cupomCodigo) {
+      const reserva = new Date(Date.now() - RESERVA_CUPOM_HORAS * 3_600_000).toISOString();
+      const { data: disputa } = await supabaseAdmin
+        .from("orders")
+        .select("numero, created_at, paid_at, payment_status")
+        .eq("cupom_codigo", cupomCodigo)
+        .neq("cancellation_status", "cancelled")
+        .order("created_at", { ascending: true })
+        .order("numero", { ascending: true });
+      const ativos = (disputa ?? []).filter((o) => o.paid_at !== null || o.payment_status === "paid" || o.created_at > reserva);
+      if (ativos.length > 1 && ativos[0]?.numero !== numero) {
+        await supabaseAdmin.from("orders").delete().eq("numero", numero);
+        throw new Error("Este cupom já foi utilizado.");
+      }
     }
 
     for (const e of est ?? []) {
@@ -316,6 +365,7 @@ export const criarPedido = createServerFn({ method: "POST" })
 
       <p>
         Subtotal: ${brl(subtotal)}<br>
+        ${cupomCodigo ? `Cupom ${esc(cupomCodigo)}: desconto de ${brl(desconto)} já aplicado nos itens<br>` : ""}
         Frete: ${frete === null ? "A calcular" : brl(frete)}
         — ${esc(freteServico ?? "")}<br>
         <b>Total: ${brl(total)}</b>
