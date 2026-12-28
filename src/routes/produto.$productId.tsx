@@ -15,6 +15,7 @@ import { useCatalog } from "@/lib/catalog";
 import { precoComPromocao, textoBrinde } from "@/lib/promocoes";
 import { CatalogImage } from "@/components/site/CatalogImage";
 import { useFavorites } from "@/lib/favorites";
+import { SugestoesProduto } from "@/components/site/SugestoesProduto";
 
 export const Route = createFileRoute("/produto/$productId")({
   staticData: { sitemap: true },
@@ -159,6 +160,7 @@ function AvailableProduct({ p, override, healthy }: { p: typeof produtos[number]
           <Link to="/" className="mt-6 inline-flex items-center gap-1 text-sm text-accent"><ChevronLeft className="h-4 w-4" /> Voltar aos produtos</Link>
         </section>
       </div>
+      <SugestoesProduto p={p} tamanho={tam} estoque={estoque} />
     </main><SiteFooter />
   </div>;
 }
