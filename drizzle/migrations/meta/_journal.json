@@ -99,13 +99,6 @@
       "when": 1797870000000,
       "tag": "0013_order_invoices",
       "breakpoints": true
-    },
-    {
-      "idx": 14,
-      "version": "7",
-      "when": 1797956400000,
-      "tag": "0014_cupons",
-      "breakpoints": true
     }
   ]
 }
