@@ -115,11 +115,24 @@ export const calcularFrete = createServerFn({ method: "POST" })
       .object({
         cep: z.string().regex(/^\d{5}-?\d{3}$/),
         itens: itensSchema,
+        cupom: z.string().max(60).optional(),
       })
       .parse(d),
   )
   .handler(async ({ data }) => {
-    const { subtotal, qtd } = await calcular(data.itens);
+    const calculado = await calcular(data.itens);
+    let subtotal = calculado.subtotal;
+
+    // O frete grátis considera o valor já com o desconto do cupom.
+    if (data.cupom?.trim()) {
+      try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const cupom = await resolverCupom(supabaseAdmin, data.cupom, calculado.categorias);
+        subtotal = aplicarDescontoCupom(calculado.linhas, cupom.percentual).linhas.reduce((soma, l) => soma + l.total, 0);
+      } catch {
+        // cupom inválido não muda o frete; o erro aparece ao aplicar ou finalizar
+      }
+    }
 
     if (subtotal >= FRETE_GRATIS_MIN) {
       return {
@@ -129,7 +142,7 @@ export const calcularFrete = createServerFn({ method: "POST" })
       };
     }
 
-    const opcoes = await cotarFrete(data.cep, qtd, subtotal);
+    const opcoes = await cotarFrete(data.cep, calculado.qtd, subtotal);
 
     return {
       gratis: false,
@@ -179,8 +192,6 @@ export const criarPedido = createServerFn({ method: "POST" })
     const calculado = await calcular(data.itens);
     const qtd = calculado.qtd;
     let linhas = calculado.linhas;
-    // O frete grátis segue o valor dos produtos antes do desconto, como no site.
-    const subtotalBruto = calculado.subtotal;
 
     if (!linhas.length) {
       throw new Error("Carrinho vazio");
@@ -240,7 +251,7 @@ export const criarPedido = createServerFn({ method: "POST" })
     const subtotal = linhas.reduce((soma, l) => soma + l.total, 0);
 
     const { frete, servico: freteServico } = await resolverFretePedido(
-      data.modalidade, subtotalBruto, data.freteId,
+      data.modalidade, subtotal, data.freteId,
       () => cotarFrete(perfil.cep, qtd, subtotal),
     );
 

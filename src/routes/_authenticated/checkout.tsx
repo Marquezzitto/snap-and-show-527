@@ -94,7 +94,8 @@ function Checkout() {
   const [conferindoCupom, setConferindoCupom] = useState(false);
   const [erroCupom, setErroCupom] = useState("");
 
-  const gratis = subtotal >= FRETE_GRATIS_MIN;
+  const subtotalComDesconto = subtotal - (cupom?.desconto ?? 0);
+  const gratis = subtotalComDesconto >= FRETE_GRATIS_MIN;
 
   useEffect(() => {
     carregarPerfil(user.id, user.email ?? "").then(setPerfil);
@@ -114,6 +115,7 @@ function Checkout() {
           .replace(/(\d{5})(\d{3})/, "$1-$2"),
 
         itens: normalizarItens(items),
+        cupom: cupom?.codigo,
       },
     })
       .then((resultado) => {
@@ -127,7 +129,7 @@ function Checkout() {
       .finally(() => {
         setCotando(false);
       });
-  }, [modalidade, perfil?.cep, gratis, items, cotar]);
+  }, [modalidade, perfil?.cep, gratis, items, cotar, cupom?.codigo]);
 
   async function aplicarCupom() {
     if (!codigoCupom.trim()) return;
@@ -464,7 +466,7 @@ function Checkout() {
           {modalidade === "entrega" && !gratis && (
             <p className="mt-2 text-[11px] text-muted-foreground">
               Faltam{" "}
-              {brl(FRETE_GRATIS_MIN - subtotal)} para frete
+              {brl(FRETE_GRATIS_MIN - subtotalComDesconto)} para frete
               grátis.
             </p>
           )}
