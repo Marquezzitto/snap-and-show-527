@@ -44,16 +44,16 @@ export function SugestoesProduto({ p, tamanho, estoque }: { p: Produto; tamanho?
     () => sugerir(p, products, tamanho, (x) => x.codigo !== undefined && estoque[x.codigo] !== undefined && (estoque[x.codigo] ?? 1) <= 0),
     [p, products, tamanho, estoque],
   );
-  const medida = s.medidaConhecida ? s.medidas.filter((m) => m >= 36).map((m) => `${m}mm`).join("/") : "";
+  const medida = s.rotulo;
   const tem = s.pulseiras.length + s.protecoes.length + s.relogios.length + s.semelhantes.length > 0;
   if (!tem) return null;
-  const aviso = (alvo: string) => (s.medidaConhecida ? undefined : `Confira se o ${alvo} serve no seu relógio antes de comprar. Em dúvida, chame no WhatsApp.`);
+  const aviso = (conhecida: boolean, alvo: string) => (conhecida ? undefined : `Confira se o ${alvo} serve no seu relógio antes de comprar. Em dúvida, chame no WhatsApp.`);
   return (
     <div className="mt-4 border-t border-border">
-      <Faixa titulo={medida ? `Pulseiras para ${medida}` : "Combine com uma pulseira"} dica={aviso("tamanho da pulseira") ?? "Compatíveis com a medida deste relógio."} itens={s.pulseiras} estoque={estoque} />
-      <Faixa titulo={medida ? `Capinhas e películas de ${medida}` : "Proteja seu relógio"} dica={aviso("tamanho")} itens={s.protecoes} estoque={estoque} />
+      <Faixa titulo={s.pulseiraConhecida && medida ? `Pulseiras para ${medida}` : "Combine com uma pulseira"} dica={aviso(s.pulseiraConhecida, "tamanho da pulseira") ?? "Compatíveis com a medida deste relógio."} itens={s.pulseiras} estoque={estoque} />
+      <Faixa titulo={s.caixaConhecida && medida ? `Capinhas e películas de ${medida}` : "Proteja seu relógio"} dica={aviso(s.caixaConhecida, "tamanho")} itens={s.protecoes} estoque={estoque} />
       <Faixa titulo={medida ? `Relógios compatíveis (${medida})` : "Relógios compatíveis"} itens={s.relogios} estoque={estoque} />
-      <Faixa titulo={medida && p.categoria !== "Pulseiras" ? `Outros relógios de ${medida}` : "Produtos semelhantes"} itens={s.semelhantes} estoque={estoque} />
+      <Faixa titulo={medida && p.categoria !== "Pulseiras" && s.caixaConhecida ? `Outros relógios de ${medida}` : "Produtos semelhantes"} itens={s.semelhantes} estoque={estoque} />
     </div>
   );
 }
