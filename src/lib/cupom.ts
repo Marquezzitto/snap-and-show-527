@@ -53,3 +53,8 @@ export function montarCodigoCupom(pessoa: string, sorteio: string): string {
     .slice(0, 10);
   return nome ? `10OFF-${nome}-${sorteio.slice(0, 3)}` : `10OFF-${sorteio.slice(0, 6)}`;
 }
+
+/** Como o cupom aparece para as pessoas: 10%OFF-NOME. O site aceita com ou sem o "%". */
+export function exibirCodigoCupom(codigo: string): string {
+  return codigo.replace(/^10OFF/, "10%OFF");
+}

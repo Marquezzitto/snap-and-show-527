@@ -1,3 +1,4 @@
+import { exibirCodigoCupom } from "@/lib/cupom";
 import {
   createFileRoute,
   Link,
@@ -413,7 +414,7 @@ function Checkout() {
             <label htmlFor="cupom" className="text-xs font-semibold text-foreground">Cupom de desconto</label>
             {cupom ? (
               <div className="mt-2 flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-accent">{cupom.codigo} — {cupom.percentual}% OFF</span>
+                <span className="text-sm font-semibold text-accent">{exibirCodigoCupom(cupom.codigo)} — {cupom.percentual}% OFF</span>
                 <button type="button" onClick={() => { setCupom(null); setCodigoCupom(""); setErroCupom(""); }} className="text-xs text-muted-foreground underline">Remover</button>
               </div>
             ) : (

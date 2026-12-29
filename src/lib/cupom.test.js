@@ -40,3 +40,8 @@ test("código traz 10OFF e o nome da pessoa", () => {
   expect(montarCodigoCupom("", "ABC123")).toBe("10OFF-ABC123");
   expect(/^[A-Z0-9-]{4,24}$/.test(montarCodigoCupom("maria.souza_9999", "XYZ789"))).toBe(true);
 });
+import { exibirCodigoCupom } from "./cupom";
+test("mostra 10%OFF e o site aceita com ou sem o %", () => {
+  expect(exibirCodigoCupom("10OFF-JOAO-K7Q")).toBe("10%OFF-JOAO-K7Q");
+  expect(normalizarCodigoCupom("10%off-joao-k7q")).toBe("10OFF-JOAO-K7Q");
+});

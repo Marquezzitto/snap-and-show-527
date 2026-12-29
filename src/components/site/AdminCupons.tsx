@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { criarCupom, editarCupom, listarCupons } from "@/lib/cupom.functions";
+import { exibirCodigoCupom } from "@/lib/cupom";
 
 type Cupom = Awaited<ReturnType<typeof listarCupons>>[number];
 
@@ -10,7 +11,14 @@ const COR = { disponivel: "text-accent", usado: "text-muted-foreground", expirad
 
 function mensagem(pessoa: string, c: { codigo: string; percentual: number; expira_em: string }) {
   const nome = pessoa.replace(/^@/, "").trim();
-  return `${nome ? `Oi, ${nome}! ` : "Oi! "}Seu cupom Marks Imports: ${c.codigo}\n${c.percentual}% de desconto em compras com pelo menos 1 smartwatch, em marksimports.com.br. Válido até ${data(c.expira_em)} (30 dias). Uso único. Para continuar com o benefício, siga @spmarks_imports.`;
+  return `🎁 ${nome ? `Oi, ${nome}! ` : "Oi! "}Seu cupom ${c.percentual}%OFF da Marks Imports chegou!
+
+🔑 Código: ${exibirCodigoCupom(c.codigo)}
+📅 Válido até ${data(c.expira_em)} (30 dias)
+
+Como usar: escolha pelo menos 1 smartwatch em marksimports.com.br e digite o código no campo "Cupom de desconto" na hora de pagar. O desconto vale para todo o carrinho. Frete grátis acima de R$ 420,00.
+
+Uso único e pessoal. Continue seguindo @spmarks_imports para manter o benefício. 💙`;
 }
 
 function data(iso: string) {
@@ -46,8 +54,8 @@ export function AdminCupons() {
     try {
       const novo = await criar({ data: { instagram } });
       const texto = mensagem(novo.instagram, novo);
-      try { await navigator.clipboard.writeText(texto); toast.success(`Cupom ${novo.codigo} criado. Mensagem copiada para colar no direct.`); }
-      catch { toast.success(`Cupom ${novo.codigo} criado.`); }
+      try { await navigator.clipboard.writeText(texto); toast.success(`Cupom ${exibirCodigoCupom(novo.codigo)} criado. Mensagem copiada para colar no direct.`); }
+      catch { toast.success(`Cupom ${exibirCodigoCupom(novo.codigo)} criado.`); }
       setInstagram("");
       await carregar();
     } catch (e) {
@@ -76,7 +84,7 @@ export function AdminCupons() {
 
   return (
     <section className="rounded-2xl border border-border bg-card p-5">
-      <h2 className="text-lg font-bold">Cupom de 10% (válido por 30 dias)</h2>
+      <h2 className="text-lg font-bold">Cupom 10%OFF (válido por 30 dias)</h2>
       <p className="mt-1 text-xs text-muted-foreground">
         Gere um cupom por pessoa que cumpriu as regras (seguir, curtir e comentar). Cada cupom vale uma única compra, com pelo menos 1 smartwatch, e vence 30 dias depois de criado.
       </p>
@@ -114,7 +122,7 @@ export function AdminCupons() {
                     </>
                   ) : (
                     <>
-                      <td className="py-2 pr-3 font-mono font-semibold">{c.codigo}</td>
+                      <td className="py-2 pr-3 font-mono font-semibold">{exibirCodigoCupom(c.codigo)}</td>
                       <td className="pr-3">{c.instagram || "—"}</td>
                       <td className="pr-3">{data(c.criado_em)}</td>
                       <td className="pr-3">{data(c.expira_em)}</td>
