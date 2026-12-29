@@ -34,3 +34,9 @@ test("status do cupom", () => {
   expect(statusCupom({ expira_em: passado, usado: false })).toBe("expirado");
   expect(statusCupom({ expira_em: futuro, usado: true })).toBe("usado");
 });
+import { montarCodigoCupom } from "./cupom";
+test("código traz 10OFF e o nome da pessoa", () => {
+  expect(montarCodigoCupom("@João da Silva", "ABC123")).toBe("10OFF-JOAODASILV-ABC");
+  expect(montarCodigoCupom("", "ABC123")).toBe("10OFF-ABC123");
+  expect(/^[A-Z0-9-]{4,24}$/.test(montarCodigoCupom("maria.souza_9999", "XYZ789"))).toBe(true);
+});

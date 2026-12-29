@@ -3,17 +3,17 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { PERCENTUAL_CUPOM, RESERVA_CUPOM_HORAS, expiraEmCupom, statusCupom } from "./cupom";
+import { PERCENTUAL_CUPOM, RESERVA_CUPOM_HORAS, expiraEmCupom, montarCodigoCupom, normalizarCodigoCupom, statusCupom } from "./cupom";
 
 async function exigirAdmin(userId: string, supabase: SupabaseClient<Database>) {
   const { data: admin, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
   if (error || !admin) throw new Error("Acesso restrito à administração.");
 }
 
-function gerarCodigo() {
+function sorteio() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const bytes = crypto.getRandomValues(new Uint8Array(6));
-  return "MARKS10-" + Array.from(bytes, (b) => chars[b % chars.length]).join("");
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
 }
 
 export const criarCupom = createServerFn({ method: "POST" })
@@ -24,7 +24,7 @@ export const criarCupom = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const agora = new Date();
     for (let t = 0; t < 5; t++) {
-      const codigo = gerarCodigo();
+      const codigo = montarCodigoCupom(data.instagram, sorteio());
       const { data: criado, error } = await supabaseAdmin
         .from("cupons")
         .insert({ codigo, percentual: PERCENTUAL_CUPOM, instagram: data.instagram, expira_em: expiraEmCupom(agora).toISOString(), criado_por: context.userId })
@@ -56,4 +56,30 @@ export const listarCupons = createServerFn({ method: "GET" })
       const uso = (pedidos ?? []).find((p) => p.cupom_codigo === c.codigo && (p.paid_at !== null || p.payment_status === "paid" || p.created_at > reserva));
       return { ...c, pedido: uso?.numero ?? null, status: statusCupom({ expira_em: c.expira_em, usado: Boolean(uso) }) };
     });
+  });
+
+export const editarCupom = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({ codigoAtual: z.string().trim().min(1).max(40), instagram: z.string().trim().max(60), codigo: z.string().trim().max(40) }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    await exigirAdmin(context.userId, context.supabase);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const atual = normalizarCodigoCupom(data.codigoAtual);
+    const novo = normalizarCodigoCupom(data.codigo);
+    if (!/^[A-Z0-9-]{4,24}$/.test(novo)) throw new Error("O cupom deve ter de 4 a 24 letras, números ou hífen.");
+    if (novo !== atual) {
+      const { count } = await supabaseAdmin.from("orders").select("numero", { count: "exact", head: true }).eq("cupom_codigo", atual);
+      if (count) throw new Error("Este cupom já foi usado em um pedido, então o código não pode mudar. Você pode mudar só o nome.");
+    }
+    const { data: atualizado, error } = await supabaseAdmin
+      .from("cupons")
+      .update({ codigo: novo, instagram: data.instagram })
+      .eq("codigo", atual)
+      .select("codigo")
+      .maybeSingle();
+    if (error) throw new Error(error.message.includes("duplicate") ? "Já existe outro cupom com esse código." : "Não foi possível salvar.");
+    if (!atualizado) throw new Error("Cupom não encontrado.");
+    return atualizado;
   });

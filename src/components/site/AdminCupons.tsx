@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { criarCupom, listarCupons } from "@/lib/cupom.functions";
+import { criarCupom, editarCupom, listarCupons } from "@/lib/cupom.functions";
 
 type Cupom = Awaited<ReturnType<typeof listarCupons>>[number];
 
 const ROTULO = { disponivel: "Disponível", usado: "Usado", expirado: "Expirado" } as const;
 const COR = { disponivel: "text-accent", usado: "text-muted-foreground", expirado: "text-destructive" } as const;
+
+function mensagem(pessoa: string, c: { codigo: string; percentual: number; expira_em: string }) {
+  const nome = pessoa.replace(/^@/, "").trim();
+  return `${nome ? `Oi, ${nome}! ` : "Oi! "}Seu cupom Marks Imports: ${c.codigo}\n${c.percentual}% de desconto em compras com pelo menos 1 smartwatch, em marksimports.com.br. Válido até ${data(c.expira_em)} (30 dias). Uso único. Para continuar com o benefício, siga @spmarks_imports.`;
+}
 
 function data(iso: string) {
   return new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
@@ -15,6 +20,10 @@ function data(iso: string) {
 export function AdminCupons() {
   const criar = useServerFn(criarCupom);
   const listar = useServerFn(listarCupons);
+  const editar = useServerFn(editarCupom);
+  const [editando, setEditando] = useState<string | null>(null);
+  const [novoNome, setNovoNome] = useState("");
+  const [novoCodigo, setNovoCodigo] = useState("");
   const [cupons, setCupons] = useState<Cupom[]>([]);
   const [instagram, setInstagram] = useState("");
   const [gerando, setGerando] = useState(false);
@@ -36,7 +45,7 @@ export function AdminCupons() {
     setGerando(true);
     try {
       const novo = await criar({ data: { instagram } });
-      const texto = `Seu cupom Marks Imports: ${novo.codigo}\n${novo.percentual}% de desconto em compras com pelo menos 1 smartwatch, em marksimports.com.br. Válido até ${data(novo.expira_em)} (30 dias). Uso único. Para continuar com o benefício, siga @spmarks_imports.`;
+      const texto = mensagem(novo.instagram, novo);
       try { await navigator.clipboard.writeText(texto); toast.success(`Cupom ${novo.codigo} criado. Mensagem copiada para colar no direct.`); }
       catch { toast.success(`Cupom ${novo.codigo} criado.`); }
       setInstagram("");
@@ -48,8 +57,20 @@ export function AdminCupons() {
     }
   }
 
+  function abrirEdicao(c: Cupom) { setEditando(c.codigo); setNovoNome(c.instagram); setNovoCodigo(c.codigo); }
+  async function salvar(c: Cupom) {
+    try {
+      await editar({ data: { codigoAtual: c.codigo, instagram: novoNome, codigo: novoCodigo } });
+      toast.success("Cupom atualizado.");
+      setEditando(null);
+      await carregar();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível salvar.");
+    }
+  }
+
   async function copiar(c: Cupom) {
-    const texto = `Seu cupom Marks Imports: ${c.codigo}\n${c.percentual}% de desconto em compras com pelo menos 1 smartwatch, em marksimports.com.br. Válido até ${data(c.expira_em)}. Uso único. Para continuar com o benefício, siga @spmarks_imports.`;
+    const texto = mensagem(c.instagram, c);
     try { await navigator.clipboard.writeText(texto); toast.success("Mensagem copiada."); } catch { toast.error("Não foi possível copiar."); }
   }
 
@@ -64,7 +85,7 @@ export function AdminCupons() {
           value={instagram}
           onChange={(e) => setInstagram(e.target.value)}
           maxLength={60}
-          placeholder="@instagram da pessoa (opcional)"
+          placeholder="Nome ou @ da pessoa (vai no código do cupom)"
           className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-sm"
         />
         <button onClick={gerar} disabled={gerando} className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
@@ -76,17 +97,34 @@ export function AdminCupons() {
         {carregando ? <p className="text-sm text-muted-foreground">Carregando...</p> : cupons.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum cupom criado ainda.</p> : (
           <table className="w-full text-left text-sm">
             <thead className="text-xs text-muted-foreground">
-              <tr><th className="py-2 pr-3">Código</th><th className="pr-3">Instagram</th><th className="pr-3">Criado</th><th className="pr-3">Vence</th><th className="pr-3">Status</th><th /></tr>
+              <tr><th className="py-2 pr-3">Código</th><th className="pr-3">Pessoa</th><th className="pr-3">Criado</th><th className="pr-3">Vence</th><th className="pr-3">Status</th><th /></tr>
             </thead>
             <tbody>
               {cupons.map((c) => (
-                <tr key={c.codigo} className="border-t border-border">
-                  <td className="py-2 pr-3 font-mono font-semibold">{c.codigo}</td>
-                  <td className="pr-3">{c.instagram || "—"}</td>
-                  <td className="pr-3">{data(c.criado_em)}</td>
-                  <td className="pr-3">{data(c.expira_em)}</td>
-                  <td className={`pr-3 font-semibold ${COR[c.status]}`}>{ROTULO[c.status]}{c.pedido ? ` (${c.pedido})` : ""}</td>
-                  <td className="text-right"><button onClick={() => copiar(c)} className="text-xs font-semibold text-accent">Copiar mensagem</button></td>
+                <tr key={c.codigo} className="border-t border-border align-top">
+                  {editando === c.codigo ? (
+                    <>
+                      <td className="py-2 pr-3"><input value={novoCodigo} onChange={(e) => setNovoCodigo(e.target.value.toUpperCase())} maxLength={24} className="w-44 rounded-lg border border-border bg-background px-2 py-1 font-mono text-sm" /></td>
+                      <td className="pr-3"><input value={novoNome} onChange={(e) => setNovoNome(e.target.value)} maxLength={60} className="w-40 rounded-lg border border-border bg-background px-2 py-1 text-sm" /></td>
+                      <td colSpan={3} className="pr-3 text-xs text-muted-foreground">Se o cupom já foi usado, só o nome pode mudar.</td>
+                      <td className="whitespace-nowrap text-right">
+                        <button onClick={() => salvar(c)} className="mr-3 text-xs font-semibold text-accent">Salvar</button>
+                        <button onClick={() => setEditando(null)} className="text-xs font-semibold text-muted-foreground">Cancelar</button>
+                      </td>
+                    </>
+                  ) : (
+                    <>
+                      <td className="py-2 pr-3 font-mono font-semibold">{c.codigo}</td>
+                      <td className="pr-3">{c.instagram || "—"}</td>
+                      <td className="pr-3">{data(c.criado_em)}</td>
+                      <td className="pr-3">{data(c.expira_em)}</td>
+                      <td className={`pr-3 font-semibold ${COR[c.status]}`}>{ROTULO[c.status]}{c.pedido ? ` (${c.pedido})` : ""}</td>
+                      <td className="whitespace-nowrap text-right">
+                        <button onClick={() => abrirEdicao(c)} className="mr-3 text-xs font-semibold text-accent">Editar</button>
+                        <button onClick={() => copiar(c)} className="text-xs font-semibold text-accent">Copiar mensagem</button>
+                      </td>
+                    </>
+                  )}
                 </tr>
               ))}
             </tbody>

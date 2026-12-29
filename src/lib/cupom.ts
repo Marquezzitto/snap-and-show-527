@@ -42,3 +42,14 @@ export function statusCupom(c: { expira_em: string; usado: boolean }, agora = ne
   if (c.usado) return "usado";
   return cupomExpirado(c.expira_em, agora) ? "expirado" : "disponivel";
 }
+
+/** Código no formato 10OFF-NOME-XYZ: sempre traz "10OFF" e é diferente para cada pessoa. */
+export function montarCodigoCupom(pessoa: string, sorteio: string): string {
+  const nome = pessoa
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 10);
+  return nome ? `10OFF-${nome}-${sorteio.slice(0, 3)}` : `10OFF-${sorteio.slice(0, 6)}`;
+}
