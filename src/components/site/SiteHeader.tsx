@@ -72,6 +72,14 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
                 Promoções
               </Link>
             )}
+            {isAdmin && (
+              <Link
+                to="/admin/cupons"
+                className="rounded-lg px-3 py-2 font-semibold text-accent hover:text-foreground"
+              >
+                Cupons
+              </Link>
+            )}
             {user && (
               <Link
                 to="/pedidos"
