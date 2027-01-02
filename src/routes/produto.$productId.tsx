@@ -86,6 +86,15 @@ export const Route = createFileRoute("/produto/$productId")({
                         itemCondition: "https://schema.org/NewCondition",
                         availability: loaderData.disponivel ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
                         seller: { "@type": "Organization", name: "Marks Imports" },
+                        // Devolução em 7 dias; frete da devolução por conta do cliente (exceto erro da loja).
+                        hasMerchantReturnPolicy: {
+                          "@type": "MerchantReturnPolicy",
+                          applicableCountry: "BR",
+                          returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+                          merchantReturnDays: 7,
+                          returnMethod: "https://schema.org/ReturnByMail",
+                          returnFees: "https://schema.org/ReturnShippingFees",
+                        },
                       },
                     }
                   : {}),
