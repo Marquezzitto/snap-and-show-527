@@ -8,7 +8,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-7xl gap-6 px-5 py-10 text-xs text-muted-foreground sm:grid-cols-3">
         <div>
           <img
-            src="/marks-logo-natal.png"
+            src="/marks-logo-sm.png"
             alt="Marks Imports"
             className="h-16 w-16 rounded-xl object-cover"
           />

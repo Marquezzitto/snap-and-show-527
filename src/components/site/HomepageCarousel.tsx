@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import useEmblaCarousel from "embla-carousel-react";
-import { ArrowRight, ChevronLeft, ChevronRight, Gift, Pause, Play } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { brl } from "@/lib/pricing";
 import { Button } from "@/components/ui/button";
 import { CatalogImage } from "./CatalogImage";
@@ -10,8 +10,6 @@ import { useCatalog } from "@/lib/catalog";
 import { descontoPercentual, textoBrinde } from "@/lib/promocoes";
 import { useHomepageCarousel, resolveBanner } from "@/lib/homepage-carousel";
 import { type Produto } from "@/data/products";
-import christmasImage from "@/assets/seasonal/natal.png.asset.json";
-import { MATERIAL_BRINDE, COMPATIBILIDADE_BRINDE } from "@/lib/promo";
 
 export function BannerImage({
   path,
@@ -60,7 +58,6 @@ export function BannerImage({
 }
 
 type Slide =
-  | { kind: "natal"; id: "natal" }
   | {
       kind: "brinde";
       id: string;
@@ -101,7 +98,7 @@ export function HomepageCarousel() {
   const slides = useMemo<Slide[]>(
     () =>
       visible.flatMap((s): Slide[] => {
-        if (s.auto === "natal") return [{ kind: "natal", id: "natal" }];
+        if (s.auto === "natal") return [];
         if (s.auto === "promo") {
           const product = products.find((p) => p.id === s.productId);
           const promo = promocoes[s.productId];
@@ -352,54 +349,6 @@ export function HomepageCarousel() {
                         />
                       </div>
                     </a>
-                  </div>
-                );
-              }
-              if (slide.kind === "natal") {
-                return (
-                  <div
-                    key={slide.id}
-                    className="min-w-0 flex-[0_0_100%]"
-                    role="group"
-                    aria-roledescription="slide"
-                    aria-label="Promoção de Natal Marks Imports"
-                  >
-                    <div className="relative isolate flex min-h-[340px] items-center overflow-hidden bg-seasonal text-seasonal-foreground sm:h-[380px] sm:min-h-0">
-                      <img
-                        src={christmasImage.url}
-                        alt="Presentes de Natal com laços e ramos de pinheiro"
-                        fetchPriority="high"
-                        className="christmas-hero-image absolute inset-0 -z-10 h-full w-full object-cover"
-                      />
-                      <div className="w-full px-6 py-10 sm:px-12 sm:py-14">
-                        <div className="max-w-xl">
-                          <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase text-seasonal-gold">
-                            <Gift className="h-4 w-4" /> Natal 2026
-                          </p>
-                          <h2 className="text-3xl font-black sm:text-5xl">Marks Imports</h2>
-                          <p className="mt-3 text-xl font-semibold sm:text-2xl">
-                            Um presente. Muitas possibilidades.
-                          </p>
-                          <p className="mt-3 max-w-sm text-sm leading-relaxed text-seasonal-foreground">
-                            Smartwatches, fones e acessórios para surpreender neste Natal.
-                          </p>
-                          <p className="mt-4 inline-flex items-center gap-2 rounded-lg border border-seasonal-gold/60 bg-background/70 px-4 py-2 text-sm font-semibold text-seasonal-gold">
-                            <Gift className="h-4 w-4 shrink-0" />
-                            Compre 2 relógios e ganhe 2 pulseiras de {MATERIAL_BRINDE}
-                          </p>
-                          <p className="mt-2 max-w-sm text-xs leading-relaxed text-seasonal-foreground">
-                            Relógios iguais ou diferentes. Brindes compatíveis com os{" "}
-                            {COMPATIBILIDADE_BRINDE}.
-                          </p>
-                          <Button asChild className="mt-6 gap-2">
-                            <a href="#produtos">
-                              <Gift className="h-4 w-4" />
-                              Escolher meu presente
-                            </a>
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
                   </div>
                 );
               }

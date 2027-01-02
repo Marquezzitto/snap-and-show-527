@@ -53,7 +53,7 @@ export function useHomepageCarousel() {
     .filter((p) => getProductPhotos(p, overrides[p.id]).gallery.length > 0)
     .slice(0, 10)
     .map((p) => ({ id: `default-${p.id}`, productId: p.id, imagePath: "" }));
-  // Slides automáticos de agora: promoções de preço, 2 por 1 e Natal (a posição é do admin).
+  // Slides automáticos de agora: promoções de preço e 2 por 1 (a posição é do admin).
   const autos: HomepageSlide[] = [
     ...products
       .filter((p) => promocoes[p.id] && p.precoAntes)
@@ -71,7 +71,6 @@ export function useHomepageCarousel() {
         imagePath: "",
         auto: "brinde" as const,
       })),
-    { id: "natal", productId: "", imagePath: "", auto: "natal" as const },
   ];
   const slides =
     query.isPending || query.isError
