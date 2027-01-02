@@ -24,6 +24,8 @@ export const Route = createFileRoute("/produto/$productId")({
     if (!product) throw notFound();
     // Preço atual para o Google: considera ajuste do administrador e promoção ativa. Se falhar, usa o preço do catálogo.
     let precoSeo = product.precoVista;
+    let disponivel = true;
+    let validoAte: string | undefined;
     try {
       const { supabase } = await import("@/integrations/supabase/client");
       const [ajuste, promo] = await Promise.all([
@@ -32,10 +34,15 @@ export const Route = createFileRoute("/produto/$productId")({
       ]);
       const normal = ajuste.data?.preco_vista == null ? product.precoVista : Number(ajuste.data.preco_vista);
       precoSeo = precoComPromocao(normal, promo.data ?? undefined);
+      if (promo.data?.ends_at && new Date(promo.data.ends_at).getTime() > Date.now()) validoAte = String(promo.data.ends_at).slice(0, 10);
+      // Sem registro de estoque = estoque não controlado (disponível); quantidade 0 = esgotado.
+      const { data: estoque } = await supabase.rpc("public_stock");
+      const linha = (estoque ?? []).find((r: { codigo: string; quantidade: number }) => r.codigo === product.codigo);
+      if (linha && Number(linha.quantidade) <= 0) disponivel = false;
     } catch {
       /* mantém o preço do catálogo */
     }
-    return { ...product, precoSeo };
+    return { ...product, precoSeo, disponivel, validoAte };
   },
   head: ({ loaderData }) => {
     const nome = loaderData?.nome ?? "Produto";
@@ -70,7 +77,17 @@ export const Route = createFileRoute("/produto/$productId")({
                 brand: { "@type": "Brand", name: "Marks Imports" },
                 ...(loaderData.codigo ? { sku: loaderData.codigo } : {}),
                 ...(preco > 0
-                  ? { offers: { "@type": "Offer", url, priceCurrency: "BRL", price: preco.toFixed(2), itemCondition: "https://schema.org/NewCondition" } }
+                  ? { offers: {
+                        "@type": "Offer",
+                        url,
+                        priceCurrency: "BRL",
+                        price: preco.toFixed(2),
+                        ...(loaderData.validoAte ? { priceValidUntil: loaderData.validoAte } : {}),
+                        itemCondition: "https://schema.org/NewCondition",
+                        availability: loaderData.disponivel ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+                        seller: { "@type": "Organization", name: "Marks Imports" },
+                      },
+                    }
                   : {}),
               }),
             },
