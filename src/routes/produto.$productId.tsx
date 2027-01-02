@@ -87,6 +87,20 @@ export const Route = createFileRoute("/produto/$productId")({
                         availability: loaderData.disponivel ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
                         seller: { "@type": "Organization", name: "Marks Imports" },
                         // Devolução em 7 dias; frete da devolução por conta do cliente (exceto erro da loja).
+                        // Frete grátis em compras a partir de R$ 420; entrega a partir de 2 dias úteis (varia por região).
+                        shippingDetails: {
+                          "@type": "OfferShippingDetails",
+                          shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "BRL" },
+                          shippingDestination: { "@type": "DefinedRegion", addressCountry: "BR" },
+                          shippingConditions: {
+                            "@type": "ShippingConditions",
+                            orderValue: { "@type": "MonetaryAmount", minValue: 420, currency: "BRL" },
+                          },
+                          deliveryTime: {
+                            "@type": "ShippingDeliveryTime",
+                            transitTime: { "@type": "QuantitativeValue", minValue: 2, unitCode: "DAY" },
+                          },
+                        },
                         hasMerchantReturnPolicy: {
                           "@type": "MerchantReturnPolicy",
                           applicableCountry: "BR",
