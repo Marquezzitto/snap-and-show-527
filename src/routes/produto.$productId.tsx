@@ -34,7 +34,7 @@ export const Route = createFileRoute("/produto/$productId")({
       ]);
       const normal = ajuste.data?.preco_vista == null ? product.precoVista : Number(ajuste.data.preco_vista);
       precoSeo = precoComPromocao(normal, promo.data ?? undefined);
-      if (promo.data?.ends_at && new Date(promo.data.ends_at).getTime() > Date.now()) validoAte = String(promo.data.ends_at).slice(0, 10);
+      if (promo.data?.ends_at && new Date(promo.data.ends_at).getTime() > Date.now()) validoAte = new Date(promo.data.ends_at).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
       // Sem registro de estoque = estoque não controlado (disponível); quantidade 0 = esgotado.
       const { data: estoque } = await supabase.rpc("public_stock");
       const linha = (estoque ?? []).find((r: { codigo: string; quantidade: number }) => r.codigo === product.codigo);
